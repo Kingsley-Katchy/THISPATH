@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root[data-theme="dark"],
+  :root:not([data-theme]) {
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --primary: 180 100% 50%;
+    --accent: 180 100% 50%;
+    --sidebar-bg: 0 0% 0%;
+    --sidebar-text: 0 0% 100%;
+    --card-bg: 12 6% 15%;
+    --border-color: 180 100% 50%;
+  }
+
+  :root[data-theme="light"] {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 10%;
+    --primary: 180 100% 50%;
+    --accent: 180 100% 50%;
+    --sidebar-bg: 240 10% 95%;
+    --sidebar-text: 0 0% 10%;
+    --card-bg: 0 0% 100%;
+    --border-color: 200 50% 90%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light dark;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary to-cyan-300 bg-clip-text text-transparent;
+  }
+
+  .glow {
+    text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+  }
+
+  .border-glow {
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+  }
+}
