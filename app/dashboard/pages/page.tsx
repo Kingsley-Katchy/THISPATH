@@ -1,50 +1,31 @@
 "use client";
 
 import { useAuth } from "@/lib/auth-context";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useToasts } from "@/components/Toast";
 import IconPicker from "@/components/IconPicker";
 import Icon from "@/components/Icon";
+import type { ProfileLinkRow } from "@/lib/supabase";
+import {
+  createLink,
+  deleteLink,
+  listLinks,
+  saveProfileSettings,
+  updateLink,
+} from "@/lib/profile-links";
 
-interface Link {
-  id: number;
-  title: string;
-  url: string;
-  icon: string;
-  type: "link" | "email" | "phone" | "social";
-  clicks: number;
-  active: boolean;
-  color?: string;
-}
+type Link = ProfileLinkRow;
 
 export default function LinksPage() {
-  const { profile } = useAuth();
+  const { profile, updateProfile } = useAuth();
   const toasts = useToasts();
-  const [links, setLinks] = useState<Link[]>([
-    {
-      id: 1,
-      title: "Visit My Website",
-      url: "https://example.com",
-      icon: "mdi:globe",
-      type: "link",
-      clicks: 42,
-      active: true,
-      color: "#3B82F6",
-    },
-    {
-      id: 2,
-      title: "Follow on Instagram",
-      url: "https://instagram.com",
-      icon: "mdi:instagram",
-      type: "social",
-      clicks: 128,
-      active: true,
-      color: "#E1306C",
-    },
-  ]);
+
+  const [links, setLinks] = useState<Link[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   const [showNewLink, setShowNewLink] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [showCustomize, setShowCustomize] = useState(false);
   const [newLink, setNewLink] = useState({
     title: "",
@@ -56,54 +37,85 @@ export default function LinksPage() {
   });
 
   const [customization, setCustomization] = useState({
-    bio: "Your bio here",
+    bio: "",
     profileColor: "#FF6B6B",
     accentColor: "#4ECDC4",
-    username: "yourname",
+    username: "",
+    isPublished: false,
   });
 
-  const handleAddLink = () => {
-    if (!newLink.title || !newLink.url) {
-      toasts.error("Please fill in title and URL");
-      return;
-    }
+  // Seed the form from the profile once auth resolves.
+  useEffect(() => {
+    if (!profile) return;
+    setCustomization({
+      bio: profile.bio ?? "",
+      profileColor: profile.profile_color || "#FF6B6B",
+      accentColor: profile.accent_color || "#4ECDC4",
+      username: profile.username ?? "",
+      isPublished: profile.is_published ?? false,
+    });
+  }, [profile]);
 
-    if (editingId) {
-      setLinks(
-        links.map((link) =>
-          link.id === editingId
-            ? {
-                ...link,
-                title: newLink.title,
-                url: newLink.url,
-                icon: newLink.icon,
-                type: newLink.type,
-                color: newLink.color,
-              }
-            : link
-        )
-      );
-      toasts.success("Link updated successfully!");
-      setEditingId(null);
-    } else {
-      const link: Link = {
-        id: Math.max(...links.map((l) => l.id), 0) + 1,
-        title: newLink.title,
-        url: newLink.url,
-        icon: newLink.icon,
-        type: newLink.type,
-        clicks: 0,
-        active: true,
-        color: newLink.color,
-      };
-      setLinks([...links, link]);
-      toasts.success("Link added successfully!");
-    }
+  useEffect(() => {
+    if (!profile?.user_id) return;
+    let cancelled = false;
 
+    listLinks(profile.user_id)
+      .then((rows) => {
+        if (!cancelled) setLinks(rows);
+      })
+      .catch((err) => {
+        if (!cancelled) toasts.error(err.message || "Could not load your links");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // toasts is recreated each render; depending on it would re-run the fetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.user_id]);
+
+  const resetForm = () => {
     // Was "🔗", which the icon renderer can't resolve — after adding one link
     // the form reset to a permanently blank icon.
     setNewLink({ title: "", url: "", icon: "mdi:link", type: "link", color: "#3B82F6" });
+    setEditingId(null);
     setShowNewLink(false);
+  };
+
+  const handleAddLink = async () => {
+    if (!newLink.title.trim() || !newLink.url.trim()) {
+      toasts.error("Please fill in title and URL");
+      return;
+    }
+    if (!profile?.user_id) return;
+
+    setSaving(true);
+    try {
+      if (editingId) {
+        const updated = await updateLink(editingId, newLink);
+        setLinks((prev) =>
+          prev.map((l) => (l.id === editingId ? updated : l))
+        );
+        toasts.success("Link updated");
+      } else {
+        const created = await createLink(
+          profile.user_id,
+          newLink,
+          links.length
+        );
+        setLinks((prev) => [...prev, created]);
+        toasts.success("Link added");
+      }
+      resetForm();
+    } catch (err: any) {
+      toasts.error(err.message || "Could not save the link");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleEditLink = (link: Link) => {
@@ -118,20 +130,68 @@ export default function LinksPage() {
     setShowNewLink(true);
   };
 
-  const handleDeleteLink = (id: number) => {
-    setLinks(links.filter((link) => link.id !== id));
-    toasts.success("Link deleted!");
+  const handleDeleteLink = async (id: string) => {
+    const previous = links;
+    // Optimistic: the row disappears immediately and is restored if the delete
+    // is rejected, so the list never sits frozen waiting on the network.
+    setLinks((prev) => prev.filter((l) => l.id !== id));
+    try {
+      await deleteLink(id);
+      toasts.success("Link deleted");
+    } catch (err: any) {
+      setLinks(previous);
+      toasts.error(err.message || "Could not delete the link");
+    }
   };
 
-  const toggleLinkActive = (id: number) => {
-    setLinks(
-      links.map((link) =>
-        link.id === id ? { ...link, active: !link.active } : link
-      )
+  const toggleLinkActive = async (id: string) => {
+    const target = links.find((l) => l.id === id);
+    if (!target) return;
+
+    const next = !target.active;
+    setLinks((prev) =>
+      prev.map((l) => (l.id === id ? { ...l, active: next } : l))
     );
+    try {
+      await updateLink(id, { active: next });
+    } catch (err: any) {
+      setLinks((prev) =>
+        prev.map((l) => (l.id === id ? { ...l, active: !next } : l))
+      );
+      toasts.error(err.message || "Could not update the link");
+    }
   };
 
-  const publicUrl = `${window.location.origin}/@${customization.username}`;
+  const handleSaveProfile = async () => {
+    if (!profile?.user_id) return;
+    if (!customization.username.trim()) {
+      toasts.error("Pick a username so people can reach your page");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const settings = {
+        username: customization.username.trim(),
+        bio: customization.bio,
+        profile_color: customization.profileColor,
+        accent_color: customization.accentColor,
+        is_published: customization.isPublished,
+      };
+      await saveProfileSettings(profile.user_id, settings);
+      // Keep the cached profile in the auth context in step with the database.
+      await updateProfile(settings);
+      toasts.success("Profile saved");
+    } catch (err: any) {
+      toasts.error(err.message || "Could not save your profile");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // window is unavailable during the server render of this client component.
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const publicUrl = `${origin}/@${customization.username || "yourname"}`;
 
   return (
     <div className="max-w-6xl mx-auto px-4 md:px-0">
@@ -261,8 +321,45 @@ export default function LinksPage() {
                 <p className="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">
                   Your Public Link:
                 </p>
-                <p className="text-gray-900 dark:text-white font-mono text-lg">{publicUrl}</p>
+                <p className="break-all font-mono text-lg text-gray-900 dark:text-white">
+                  {publicUrl}
+                </p>
               </div>
+            </div>
+
+            {/* Nothing is reachable until the owner publishes, so the control
+                for it belongs next to the link it activates. */}
+            <div className="md:col-span-2 flex flex-col gap-4 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
+              <label className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={customization.isPublished}
+                  onChange={(e) =>
+                    setCustomization({
+                      ...customization,
+                      isPublished: e.target.checked,
+                    })
+                  }
+                  className="h-5 w-5 rounded border-gray-300 text-purple-600 focus:ring-purple-500 dark:border-gray-700"
+                />
+                <span className="text-sm font-medium text-gray-900 dark:text-white">
+                  Publish my page
+                  <span className="block text-xs font-normal text-gray-600 dark:text-gray-400">
+                    {customization.isPublished
+                      ? "Anyone with the link can see your page."
+                      : "Your page is private and returns a 404 to visitors."}
+                  </span>
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={handleSaveProfile}
+                disabled={saving}
+                className="rounded-lg bg-purple-600 px-6 py-2.5 font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? "Saving…" : "Save profile"}
+              </button>
             </div>
           </div>
         </div>
@@ -351,10 +448,16 @@ export default function LinksPage() {
 
             <div className="flex gap-4">
               <button
+                type="button"
                 onClick={handleAddLink}
-                className="px-6 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition"
+                disabled={saving}
+                className="rounded-lg bg-blue-600 px-6 py-2 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {editingId ? "Update Link" : "Add Link"}
+                {saving
+                  ? "Saving…"
+                  : editingId
+                    ? "Update Link"
+                    : "Add Link"}
               </button>
               <button
                 onClick={() => {
@@ -383,10 +486,31 @@ export default function LinksPage() {
           Your Links ({links.length})
         </h2>
 
-        {links.length === 0 ? (
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-12 text-center">
-            <p className="text-gray-600 dark:text-gray-400 text-lg mb-4">
-              No links yet. Add your first link to get started!
+        {loading ? (
+          // Placeholder rows matching the real ones, so the list does not jump
+          // when the data lands.
+          <div className="grid grid-cols-1 gap-3" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-20 animate-pulse rounded-lg border border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-900"
+              />
+            ))}
+            <span className="sr-only">Loading your links</span>
+          </div>
+        ) : links.length === 0 ? (
+          <div className="rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-800 dark:bg-gray-900">
+            <Icon
+              icon="mdi:link-variant-plus"
+              width={40}
+              height={40}
+              className="mx-auto mb-3 text-gray-400"
+            />
+            <p className="mb-1 text-lg font-semibold text-gray-900 dark:text-white">
+              No links yet
+            </p>
+            <p className="text-gray-600 dark:text-gray-400">
+              Add your first link to get started.
             </p>
           </div>
         ) : (
@@ -420,14 +544,21 @@ export default function LinksPage() {
 
                 <div className="flex items-center gap-3">
                   <button
+                    type="button"
                     onClick={() => toggleLinkActive(link.id)}
-                    className={`px-4 py-2 rounded-lg font-semibold text-sm transition ${
+                    aria-pressed={link.active}
+                    className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition ${
                       link.active
-                        ? "bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400"
-                        : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-400"
+                        ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400"
+                        : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400"
                     }`}
                   >
-                    {link.active ? "✓ Active" : "○ Inactive"}
+                    <Icon
+                      icon={link.active ? "mdi:check-circle" : "mdi:circle-outline"}
+                      width={16}
+                      height={16}
+                    />
+                    {link.active ? "Active" : "Inactive"}
                   </button>
 
                   <button

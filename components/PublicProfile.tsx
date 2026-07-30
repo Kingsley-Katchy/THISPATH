@@ -2,20 +2,21 @@
 
 import { useState } from "react";
 import Icon from "@/components/Icon";
+import { supabase } from "@/lib/supabase";
 
 export interface ProfileLink {
-  id: number;
+  id: string;
   title: string;
   url: string;
   icon: string;
   type: "link" | "email" | "phone" | "social";
-  clicks: number;
   active: boolean;
   color?: string;
 }
 
 export interface ProfileData {
   username: string;
+  displayName?: string | null;
   bio: string;
   profileColor: string;
   accentColor: string;
@@ -71,6 +72,15 @@ export default function PublicProfile({ profile }: { profile: ProfileData }) {
   const activeLinks = profile.links.filter((l) => l.active);
   const headerText = readableTextOn(profile.profileColor);
 
+  // Fire-and-forget: the counter must never delay or block the navigation the
+  // visitor actually asked for, and a failed count is not worth surfacing.
+  const recordClick = (linkId: string) => {
+    void supabase.rpc("record_link_click", { link_id: linkId }).then(
+      () => undefined,
+      () => undefined
+    );
+  };
+
   const share = async () => {
     const url = window.location.href;
     const title = `@${profile.username} on THISPATH`;
@@ -111,12 +121,21 @@ export default function PublicProfile({ profile }: { profile: ProfileData }) {
             className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full"
             style={{ backgroundColor: `${headerText}26` }}
           >
-            <Icon icon="mdi:account" width={48} height={48} />
+            {profile.displayName ? (
+              <span className="text-3xl font-bold uppercase">
+                {profile.displayName.trim().charAt(0)}
+              </span>
+            ) : (
+              <Icon icon="mdi:account" width={48} height={48} />
+            )}
           </div>
 
-          <h1 className="mb-2 break-words text-3xl font-bold">
-            @{profile.username}
+          <h1 className="break-words text-3xl font-bold">
+            {profile.displayName || `@${profile.username}`}
           </h1>
+          {profile.displayName && (
+            <p className="mb-2 text-sm opacity-70">@{profile.username}</p>
+          )}
 
           {profile.bio && (
             <p className="mb-6 leading-relaxed opacity-90">{profile.bio}</p>
@@ -167,6 +186,8 @@ export default function PublicProfile({ profile }: { profile: ProfileData }) {
                       href={hrefFor(link)}
                       target={external ? "_blank" : undefined}
                       rel={external ? "noopener noreferrer" : undefined}
+                      onClick={() => recordClick(link.id)}
+                      onAuxClick={() => recordClick(link.id)}
                       className="group flex min-h-[56px] w-full items-center gap-3 rounded-xl px-4 py-3.5 font-semibold shadow-lg transition duration-200 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 motion-reduce:hover:translate-y-0"
                       style={{
                         backgroundColor: bg,

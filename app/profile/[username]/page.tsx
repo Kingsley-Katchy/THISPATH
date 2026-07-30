@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import PublicProfile from "@/components/PublicProfile";
-import { demoProfile } from "@/lib/demo-profile";
+import { getPublicProfile } from "@/lib/supabase-server";
 
 type Params = { username: string };
 
@@ -12,16 +13,17 @@ export async function generateMetadata({
   params: Promise<Params>;
 }): Promise<Metadata> {
   const { username } = await params;
-  const handle = decodeURIComponent(username).replace("@", "");
+  const profile = await getPublicProfile(decodeURIComponent(username));
+
+  if (!profile) return { title: "Profile not found" };
+
+  const name = profile.displayName || `@${profile.username}`;
+  const description = profile.bio || `Every link from @${profile.username}, one tap away.`;
 
   return {
-    title: `@${handle}`,
-    description: `Every link from @${handle}, one tap away.`,
-    openGraph: {
-      title: `@${handle} on THISPATH`,
-      description: `Every link from @${handle}, one tap away.`,
-      type: "profile",
-    },
+    title: name,
+    description,
+    openGraph: { title: `${name} on THISPATH`, description, type: "profile" },
   };
 }
 
@@ -31,7 +33,9 @@ export default async function PublicProfilePage({
   params: Promise<Params>;
 }) {
   const { username } = await params;
-  const handle = decodeURIComponent(username).replace("@", "") || "user";
+  const profile = await getPublicProfile(decodeURIComponent(username));
 
-  return <PublicProfile profile={demoProfile(handle)} />;
+  if (!profile) notFound();
+
+  return <PublicProfile profile={profile} />;
 }

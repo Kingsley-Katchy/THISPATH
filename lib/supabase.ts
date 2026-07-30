@@ -23,6 +23,30 @@ export type UserProfile = {
   address: string;
   phone: string;
   avatar_url?: string;
+  // Link-in-bio surface. username is null until the owner claims a handle, and
+  // a profile stays invisible to visitors until is_published flips.
+  username: string | null;
+  bio: string;
+  profile_color: string;
+  accent_color: string;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type LinkType = "link" | "email" | "phone" | "social";
+
+export type ProfileLinkRow = {
+  id: string;
+  user_id: string;
+  title: string;
+  url: string;
+  icon: string;
+  type: LinkType;
+  color: string;
+  position: number;
+  active: boolean;
+  clicks: number;
   created_at: string;
   updated_at: string;
 };

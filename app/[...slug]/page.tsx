@@ -1,28 +1,38 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import PublicProfile from "@/components/PublicProfile";
-import { demoProfile } from "@/lib/demo-profile";
+import { getPublicProfile } from "@/lib/supabase-server";
 
 type Params = { slug: string[] };
 
 // Catch-all vanity handles: /@alice and /alice both land here. Everything is
 // shared with app/profile/[username] via the PublicProfile component — these
 // two routes used to be byte-identical 190-line copies of each other.
+//
+// A single segment only: /alice/extra is a 404, not a profile.
+function handleFrom(slug: string[] | undefined): string | null {
+  if (!slug || slug.length !== 1) return null;
+  return decodeURIComponent(slug[0]);
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<Params>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const handle = decodeURIComponent(slug?.[0] ?? "").replace("@", "");
+  const handle = handleFrom(slug);
+  const profile = handle ? await getPublicProfile(handle) : null;
+
+  if (!profile) return { title: "Profile not found" };
+
+  const name = profile.displayName || `@${profile.username}`;
+  const description = profile.bio || `Every link from @${profile.username}, one tap away.`;
 
   return {
-    title: `@${handle}`,
-    description: `Every link from @${handle}, one tap away.`,
-    openGraph: {
-      title: `@${handle} on THISPATH`,
-      description: `Every link from @${handle}, one tap away.`,
-      type: "profile",
-    },
+    title: name,
+    description,
+    openGraph: { title: `${name} on THISPATH`, description, type: "profile" },
   };
 }
 
@@ -32,7 +42,10 @@ export default async function VanityProfilePage({
   params: Promise<Params>;
 }) {
   const { slug } = await params;
-  const handle = decodeURIComponent(slug?.[0] ?? "").replace("@", "") || "user";
+  const handle = handleFrom(slug);
+  const profile = handle ? await getPublicProfile(handle) : null;
 
-  return <PublicProfile profile={demoProfile(handle)} />;
+  if (!profile) notFound();
+
+  return <PublicProfile profile={profile} />;
 }
