@@ -1,37 +1,38 @@
+import Icon from "@/components/Icon";
 export default function Services() {
   const services = [
     {
-      icon: "🔐",
+      icon: "mdi:shield-key",
       title: "THISPATH",
       description: "NFC-enabled digital identity, contact sharing, and corporate access control.",
       features: ["Instant Contact Sharing", "Verified Credentials", "Access Control"],
     },
     {
-      icon: "💳",
+      icon: "mdi:credit-card",
       title: "THISPAY",
       description: "Identity-linked digital payments for secure transactions.",
       features: ["Digital Wallet", "Secure Payments", "Identity Verified"],
     },
     {
-      icon: "🚚",
+      icon: "mdi:truck-delivery",
       title: "THISPORT",
       description: "Peer-to-peer delivery and logistics platform.",
       features: ["P2P Delivery", "Real-time Tracking", "Verified Drivers"],
     },
     {
-      icon: "🏥",
+      icon: "mdi:hospital-box",
       title: "THISCARE",
       description: "Accessible healthcare via verified doctors and pharmacies.",
       features: ["Verified Doctors", "Online Consultations", "Pharmacy Network"],
     },
     {
-      icon: "⚡",
+      icon: "mdi:lightning-bolt",
       title: "THISENERGY",
       description: "Renewable energy solutions for a sustainable future.",
       features: ["Solar Solutions", "Energy Monitoring", "Cost Savings"],
     },
     {
-      icon: "🎓",
+      icon: "mdi:school",
       title: "THISACADEMY",
       description: "Education and training services for skill development.",
       features: ["Online Courses", "Certifications", "Expert Instructors"],
@@ -61,7 +62,9 @@ export default function Services() {
               className="group bg-black/50 border border-white/10 rounded-2xl p-8 hover:border-primary/50 transition-all duration-300 hover:shadow-lg hover:shadow-primary/20"
             >
               {/* Icon */}
-              <div className="text-5xl mb-4">{service.icon}</div>
+              <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Icon icon={service.icon} width={30} height={30} />
+              </div>
 
               {/* Title */}
               <h3 className="text-2xl font-bold text-white mb-3 group-hover:text-primary transition-colors">

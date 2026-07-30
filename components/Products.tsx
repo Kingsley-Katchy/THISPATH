@@ -1,3 +1,4 @@
+import Icon from "@/components/Icon";
 export default function Products() {
   return (
     <section id="products" className="py-24 bg-black">
@@ -67,7 +68,7 @@ export default function Products() {
             <div>
               <div className="bg-gradient-to-br from-gray-900 via-black to-gray-900 rounded-2xl p-12 border border-primary/30 aspect-square flex items-center justify-center">
                 <div className="text-center">
-                  <div className="text-8xl mb-4">🚚</div>
+                  <Icon icon="mdi:truck-delivery" width={72} height={72} className="mb-4 text-primary" />
                   <div className="text-primary text-xl font-bold">THISPORT</div>
                   <div className="text-white/50 text-sm mt-2">Delivery Network</div>
                 </div>
@@ -134,7 +135,7 @@ export default function Products() {
             <div className="order-1 md:order-2">
               <div className="bg-gradient-to-br from-gray-900 via-black to-gray-900 rounded-2xl p-12 border border-primary/30 aspect-square flex items-center justify-center">
                 <div className="text-center">
-                  <div className="text-8xl mb-4">📊</div>
+                  <Icon icon="mdi:chart-box" width={72} height={72} className="mb-4 text-primary" />
                   <div className="text-primary text-xl font-bold">Business Insights</div>
                   <div className="text-white/50 text-sm mt-2">Real-time Analytics</div>
                 </div>

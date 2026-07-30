@@ -98,7 +98,7 @@ export default function DashboardPage() {
           className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700/50 rounded-lg p-6 hover:border-purple-400 dark:hover:border-purple-600 transition"
         >
           <h3 className="text-lg font-bold text-purple-900 dark:text-purple-400 mb-2">
-            🌳 Build Your This Path Link
+            Build Your This Path Link
           </h3>
           <p className="text-purple-700 dark:text-purple-300 text-sm">
             Create a personalized link in bio page with custom colors and links

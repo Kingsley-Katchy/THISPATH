@@ -1,28 +1,29 @@
+import Icon from "@/components/Icon";
 export default function HowItWorks() {
   const steps = [
     {
       number: "01",
       title: "Create Profile",
       description: "Set up your digital identity with verified credentials and personal information.",
-      icon: "👤",
+      icon: "mdi:account-plus",
     },
     {
       number: "02",
       title: "Activate Card",
       description: "Link your NFC-enabled THISPATH card to your profile for instant access.",
-      icon: "💳",
+      icon: "mdi:credit-card",
     },
     {
       number: "03",
       title: "Tap & Connect",
       description: "Simply tap your card to share contact details, verify identity, or make payments.",
-      icon: "📱",
+      icon: "mdi:cellphone-nfc",
     },
     {
       number: "04",
       title: "Manage & Grow",
       description: "Track interactions, manage your network, and access the entire THISCORP ecosystem.",
-      icon: "📊",
+      icon: "mdi:chart-box",
     },
   ];
 
@@ -56,7 +57,9 @@ export default function HowItWorks() {
                   </div>
 
                   {/* Icon */}
-                  <div className="text-5xl mb-4">{step.icon}</div>
+                  <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Icon icon={step.icon} width={30} height={30} />
+                  </div>
 
                   {/* Title */}
                   <h3 className="text-xl font-bold text-white mb-3">

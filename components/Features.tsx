@@ -1,32 +1,33 @@
+import Icon from "@/components/Icon";
 export default function Features() {
   const features = [
     {
-      icon: "⚡",
+      icon: "mdi:lightning-bolt",
       title: "Fast",
       description: "Instant contact sharing and verification in milliseconds. No apps required.",
     },
     {
-      icon: "🔄",
+      icon: "mdi:sync",
       title: "Flexible",
       description: "Works across the entire THISCORP ecosystem. One identity, multiple services.",
     },
     {
-      icon: "🔒",
+      icon: "mdi:lock",
       title: "Secure",
       description: "Bank-level encryption and verifiable credentials protect your data.",
     },
     {
-      icon: "🌱",
+      icon: "mdi:sprout",
       title: "Eco-Friendly",
       description: "Reusable digital cards eliminate the need for paper business cards.",
     },
     {
-      icon: "🔗",
+      icon: "mdi:link-variant",
       title: "Integrated",
       description: "Seamlessly connects identity, payments, delivery, and more.",
     },
     {
-      icon: "🚀",
+      icon: "mdi:rocket-launch",
       title: "Future-Ready",
       description: "Built on cutting-edge NFC and blockchain technology.",
     },
@@ -59,7 +60,9 @@ export default function Features() {
 
               <div className="relative z-10">
                 {/* Icon */}
-                <div className="text-5xl mb-6">{feature.icon}</div>
+                <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Icon icon={feature.icon} width={30} height={30} />
+                </div>
 
                 {/* Title */}
                 <h3 className="text-2xl font-bold text-white mb-3 group-hover:text-primary transition-colors">

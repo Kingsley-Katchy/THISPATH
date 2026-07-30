@@ -1,29 +1,31 @@
 "use client";
 
+import Icon from "@/components/Icon";
+
 export default function MyBusinessPage() {
   const businessTools = [
     {
       title: "Online Store",
       description: "Sell products online",
-      icon: "🛍️",
+      icon: "mdi:shopping",
       status: "coming-soon",
     },
     {
       title: "Booking Services",
       description: "Let clients book your services",
-      icon: "📅",
+      icon: "mdi:calendar-month",
       status: "coming-soon",
     },
     {
       title: "Blog",
       description: "Share stories and content",
-      icon: "📝",
+      icon: "mdi:note-text",
       status: "coming-soon",
     },
     {
       title: "Events",
       description: "Create and manage events",
-      icon: "🎪",
+      icon: "mdi:party-popper",
       status: "coming-soon",
     },
   ];
@@ -32,22 +34,22 @@ export default function MyBusinessPage() {
     {
       title: "Sales",
       description: "Orders, payments, coupons & discounts",
-      icon: "💰",
+      icon: "mdi:cash-multiple",
     },
     {
       title: "CRM",
       description: "Contacts, inbox & automations",
-      icon: "👥",
+      icon: "mdi:account-group",
     },
     {
       title: "Marketing",
       description: "Email marketing & social posts",
-      icon: "📧",
+      icon: "mdi:email-outline",
     },
     {
       title: "Analytics",
       description: "Site performance & visitor insights",
-      icon: "📊",
+      icon: "mdi:chart-box",
     },
   ];
 
@@ -65,7 +67,7 @@ export default function MyBusinessPage() {
               className="bg-gradient-to-br from-gray-900 to-black border border-primary/30 rounded-lg p-6 flex items-center justify-between hover:border-primary/60 transition"
             >
               <div className="flex items-center gap-4">
-                <span className="text-4xl">{tool.icon}</span>
+                <Icon icon={tool.icon} width={32} height={32} className="text-primary" />
                 <div>
                   <h3 className="text-lg font-bold text-white">{tool.title}</h3>
                   <p className="text-white/70 text-sm">{tool.description}</p>
@@ -89,7 +91,7 @@ export default function MyBusinessPage() {
               className="bg-gradient-to-br from-gray-900 to-black border border-primary/30 rounded-lg p-6 hover:border-primary/60 transition cursor-pointer"
             >
               <div className="flex items-center gap-4">
-                <span className="text-4xl">{feature.icon}</span>
+                <Icon icon={feature.icon} width={32} height={32} className="text-primary" />
                 <div>
                   <h3 className="text-lg font-bold text-white">{feature.title}</h3>
                   <p className="text-white/70 text-sm">{feature.description}</p>
