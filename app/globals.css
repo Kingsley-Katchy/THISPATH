@@ -9,32 +9,52 @@
     --foreground: 0 0% 100%;
     --primary: 180 100% 50%;
     --accent: 180 100% 50%;
-    --sidebar-bg: 0 0% 0%;
+    --sidebar-bg: 0 0% 4%;
     --sidebar-text: 0 0% 100%;
-    --card-bg: 12 6% 15%;
-    --border-color: 180 100% 50%;
+    --card-bg: 0 0% 7%;
+    --card-foreground: 0 0% 100%;
+    --muted: 0 0% 13%;
+    --muted-foreground: 0 0% 69%;
+    --border-color: 0 0% 18%;
+    --ring: 180 100% 50%;
+    --destructive: 0 84% 65%;
+    --success: 142 71% 50%;
+    --warning: 38 92% 55%;
   }
 
   :root[data-theme="light"] {
     --background: 0 0% 100%;
-    --foreground: 0 0% 10%;
-    --primary: 180 100% 50%;
-    --accent: 180 100% 50%;
-    --sidebar-bg: 240 10% 95%;
-    --sidebar-text: 0 0% 10%;
+    --foreground: 222 47% 11%;
+    /* Pure cyan on white is ~1.2:1 and fails WCAG badly. Light mode uses a
+       darkened teal for anything that carries meaning as text or an icon. */
+    --primary: 187 100% 26%;
+    --accent: 187 100% 26%;
+    --sidebar-bg: 210 20% 98%;
+    --sidebar-text: 222 47% 11%;
     --card-bg: 0 0% 100%;
-    --border-color: 200 50% 90%;
+    --card-foreground: 222 47% 11%;
+    --muted: 210 20% 96%;
+    --muted-foreground: 215 16% 42%;
+    --border-color: 214 32% 88%;
+    --ring: 187 100% 26%;
+    --destructive: 0 72% 45%;
+    --success: 142 71% 33%;
+    --warning: 32 95% 38%;
   }
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 
   html {
     scroll-behavior: smooth;
-    color-scheme: light dark;
+  }
+
+  /* Keyboard users need a visible focus ring. Never remove without replacing. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
 
@@ -44,10 +64,32 @@
   }
 
   .glow {
-    text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+    text-shadow: 0 0 20px hsl(var(--primary) / 0.5);
   }
 
   .border-glow {
-    box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+  }
+
+  /* Minimum comfortable hit area for small icon buttons. */
+  .tap-target {
+    @apply relative min-h-[44px] min-w-[44px];
+    touch-action: manipulation;
+  }
+}
+
+/* Users who ask for less motion get essentially none. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

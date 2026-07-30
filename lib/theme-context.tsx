@@ -11,37 +11,38 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+function readTheme(): Theme {
+  if (typeof document === "undefined") return "dark";
+  return document.documentElement.getAttribute("data-theme") === "light"
+    ? "light"
+    : "dark";
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
+  // The inline script in the root layout has already applied the correct theme
+  // to <html> before paint, so read it back rather than guessing a default.
+  const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
-    // Check localStorage and system preference
-    const stored = localStorage.getItem("theme") as Theme | null;
-    const systemPreference = window.matchMedia("(prefers-color-scheme: dark)")
-      .matches
-      ? "dark"
-      : "light";
-    const initialTheme = stored || systemPreference;
-    setTheme(initialTheme);
-    document.documentElement.setAttribute("data-theme", initialTheme);
-    setMounted(true);
+    setTheme(readTheme());
   }, []);
 
   const toggleTheme = () => {
     setTheme((prev) => {
-      const newTheme = prev === "light" ? "dark" : "light";
-      localStorage.setItem("theme", newTheme);
-      document.documentElement.setAttribute("data-theme", newTheme);
-      return newTheme;
+      const next = prev === "light" ? "dark" : "light";
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        // Private browsing / storage disabled: theme just won't persist.
+      }
+      document.documentElement.setAttribute("data-theme", next);
+      document.documentElement.style.colorScheme = next;
+      return next;
     });
   };
 
-  // Prevent hydration mismatch
-  if (!mounted) {
-    return <>{children}</>;
-  }
-
+  // The provider must always wrap children. Returning bare children before
+  // mount left useTheme() throwing for anything rendered during SSR.
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>
       {children}
