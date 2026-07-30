@@ -9,7 +9,8 @@ interface AuthContextType {
   session: AuthSession | null;
   profile: UserProfile | null;
   loading: boolean;
-  signUp: (email: string, password: string, businessName: string, phone: string, industry: string, address: string) => Promise<void>;
+  /** Resolves true when the account still needs an emailed confirmation link. */
+  signUp: (email: string, password: string, businessName: string, phone: string, industry: string, address: string) => Promise<{ needsEmailConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
@@ -122,7 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       // The profile row is created by the on_auth_user_created trigger, which
       // reads these fields back out of raw_user_meta_data.
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -137,6 +138,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (error) throw error;
+
+      // With "Confirm email" off, Supabase returns a live session and the user
+      // is already signed in. With it on, session is null and they must click
+      // the emailed link first. Report which happened rather than assuming.
+      return { needsEmailConfirmation: data.session === null };
     } catch (err: any) {
       throw describeAuthError(err);
     }

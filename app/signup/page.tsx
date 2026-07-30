@@ -45,7 +45,7 @@ export default function SignupPage() {
         throw new Error("Please fill in all fields");
       }
 
-      await signUp(
+      const { needsEmailConfirmation } = await signUp(
         formData.email,
         formData.password,
         formData.businessName,
@@ -54,8 +54,16 @@ export default function SignupPage() {
         formData.address
       );
 
-      toasts.success("Account created! Please check your email to verify your account.");
-      setTimeout(() => router.push("/login"), 2000);
+      // Email confirmation is currently off, so signUp returns a live session
+      // and sending them to /login would make them type their password again.
+      // Still handles the confirmation-on case, in case it gets re-enabled.
+      if (needsEmailConfirmation) {
+        toasts.success("Account created. Check your email to confirm it.");
+        router.push("/login");
+      } else {
+        toasts.success("Account created. Welcome aboard.");
+        router.push("/dashboard");
+      }
     } catch (error: any) {
       toasts.error(error.message || "Failed to create account");
     } finally {
