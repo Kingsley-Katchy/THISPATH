@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/auth-context";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useToasts } from "@/components/Toast";
@@ -15,6 +15,7 @@ export default function DashboardLayout({
 }) {
   const { user, profile, loading, signOut } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const toasts = useToasts();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -36,8 +37,13 @@ export default function DashboardLayout({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white dark:bg-black flex items-center justify-center">
-        <p className="text-gray-900 dark:text-white">Loading...</p>
+      <div className="flex min-h-dvh items-center justify-center bg-white dark:bg-black">
+        <div
+          className="h-8 w-8 animate-spin rounded-full border-2 border-gray-300 border-t-primary dark:border-gray-700 dark:border-t-primary"
+          role="status"
+        >
+          <span className="sr-only">Loading your dashboard</span>
+        </div>
       </div>
     );
   }
@@ -76,24 +82,33 @@ export default function DashboardLayout({
         {/* Menu Items */}
         <nav className="flex-1 py-8">
           <div className="flex flex-col items-center gap-6">
-            {menuItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setSidebarOpen(false)}
-                className="flex flex-col items-center gap-2 px-4 py-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white rounded-lg transition duration-200"
-              >
-                <div className="w-8 h-8">
-                  <Icon
-                    icon={item.icon}
-                    width={32}
-                    height={32}
-                    className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-                  />
-                </div>
-                <span className="text-xs font-medium text-center">{item.name}</span>
-              </Link>
-            ))}
+            {menuItems.map((item) => {
+              // "/dashboard" would otherwise match every sub-route.
+              const isActive =
+                item.href === "/dashboard"
+                  ? pathname === "/dashboard"
+                  : pathname.startsWith(item.href);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setSidebarOpen(false)}
+                  // Tells screen readers which destination is the current one.
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex w-full flex-col items-center gap-1.5 rounded-lg px-2 py-2.5 transition duration-200 ${
+                    isActive
+                      ? "bg-primary/10 text-primary"
+                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+                  }`}
+                >
+                  <Icon icon={item.icon} width={26} height={26} />
+                  <span className="text-center text-[11px] font-medium leading-tight">
+                    {item.name}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </nav>
 
@@ -101,18 +116,12 @@ export default function DashboardLayout({
         <div className="flex flex-col items-center gap-4 border-t border-gray-200 dark:border-gray-800 pt-4">
           <ThemeToggle />
           <button
+            type="button"
             onClick={handleLogout}
-            className="flex flex-col items-center gap-2 px-4 py-2 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 rounded-lg transition duration-200"
+            className="flex w-full flex-col items-center gap-1.5 rounded-lg px-2 py-2.5 text-red-600 transition duration-200 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
           >
-            <div className="w-8 h-8">
-              <Icon
-                icon="mdi:logout"
-                width={32}
-                height={32}
-                className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
-              />
-            </div>
-            <span className="text-xs font-medium">Logout</span>
+            <Icon icon="mdi:logout" width={26} height={26} />
+            <span className="text-[11px] font-medium">Logout</span>
           </button>
         </div>
       </div>
@@ -123,17 +132,17 @@ export default function DashboardLayout({
         <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 md:px-8 py-4 flex items-center justify-between">
           {/* Mobile Menu Button */}
           <button
+            type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="md:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition"
+            aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={sidebarOpen}
+            className="tap-target flex items-center justify-center rounded-lg text-gray-900 transition hover:bg-gray-100 md:hidden dark:text-white dark:hover:bg-gray-800"
           >
-            <div className="w-6 h-6">
-              <Icon
-                icon={sidebarOpen ? "mdi:close" : "mdi:menu"}
-                width={24}
-                height={24}
-                className="text-gray-900 dark:text-white"
-              />
-            </div>
+            <Icon
+              icon={sidebarOpen ? "mdi:close" : "mdi:menu"}
+              width={24}
+              height={24}
+            />
           </button>
 
           <div className="hidden md:block flex-1">
@@ -149,8 +158,14 @@ export default function DashboardLayout({
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400">{user?.email}</p>
             </div>
-            <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center">
-              <span className="text-lg">👤</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary">
+              {profile?.business_name ? (
+                <span className="text-sm font-bold uppercase">
+                  {profile.business_name.trim().charAt(0)}
+                </span>
+              ) : (
+                <Icon icon="mdi:account" width={22} height={22} />
+              )}
             </div>
           </div>
         </div>
