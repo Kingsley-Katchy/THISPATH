@@ -17,6 +17,35 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const isSupabaseConfigured =
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
+// A network failure can mean missing config, a paused/deleted project, or the
+// user simply being offline. Only claim "not configured" when that is actually
+// true; otherwise report it as what it is so the real cause stays visible.
+function describeAuthError(err: any): Error {
+  const message = String(err?.message ?? "");
+  const isNetworkFailure =
+    message.includes("Failed to fetch") ||
+    message.includes("NetworkError") ||
+    message.toLowerCase().includes("network");
+
+  if (!isNetworkFailure) {
+    return err;
+  }
+
+  if (!isSupabaseConfigured) {
+    return new Error(
+      "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local."
+    );
+  }
+
+  return new Error(
+    "Could not reach the authentication server. Check your connection, or confirm the Supabase project is still active."
+  );
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -37,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .from("user_profiles")
             .select("*")
             .eq("user_id", data.session.user.id)
-            .single();
+            .maybeSingle();
           
           if (profileData) {
             setProfile(profileData as UserProfile);
@@ -65,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .from("user_profiles")
             .select("*")
             .eq("user_id", session.user.id)
-            .single();
+            .maybeSingle();
           
           if (profileData) {
             setProfile(profileData as UserProfile);
@@ -91,38 +120,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     address: string
   ) => {
     try {
-      const { data, error } = await supabase.auth.signUp({
+      // The profile row is created by the on_auth_user_created trigger, which
+      // reads these fields back out of raw_user_meta_data.
+      const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             full_name: businessName,
+            business_name: businessName,
+            industry,
+            address,
+            phone,
           },
         },
       });
 
       if (error) throw error;
-
-      if (data.user) {
-        // Create user profile
-        const { error: profileError } = await supabase.from("user_profiles").insert({
-          user_id: data.user.id,
-          business_name: businessName,
-          industry,
-          address,
-          phone,
-        });
-
-        if (profileError) throw profileError;
-      }
     } catch (err: any) {
-      // Check if it's a Supabase connection error
-      if (err.message?.includes("Failed to fetch") || err.message?.includes("network")) {
-        throw new Error(
-          "Supabase is not configured. Please add your Supabase URL and Anon Key to .env.local"
-        );
-      }
-      throw err;
+      throw describeAuthError(err);
     }
   };
 
@@ -135,13 +151,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (error) throw error;
     } catch (err: any) {
-      // Check if it's a Supabase connection error
-      if (err.message?.includes("Failed to fetch") || err.message?.includes("network")) {
-        throw new Error(
-          "Supabase is not configured. Please add your Supabase URL and Anon Key to .env.local"
-        );
-      }
-      throw err;
+      throw describeAuthError(err);
     }
   };
 
