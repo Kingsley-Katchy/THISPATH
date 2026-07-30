@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useToasts } from "@/components/Toast";
+import { useAuth } from "@/lib/auth-context";
+import NfcWriter from "@/components/NfcWriter";
 
 interface NFCCard {
   id: number;
@@ -14,6 +16,7 @@ interface NFCCard {
 
 export default function NFCCardsPage() {
   const toasts = useToasts();
+  const { profile } = useAuth();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [cards, setCards] = useState<NFCCard[]>([
     {
@@ -107,6 +110,9 @@ export default function NFCCardsPage() {
 
   const selectedCard = cards.find((c) => c.selected);
 
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const profileUrl = profile?.username ? `${origin}/@${profile.username}` : null;
+
   return (
     <div className="max-w-6xl mx-auto px-4 md:px-0">
       {/* Header */}
@@ -125,6 +131,30 @@ export default function NFCCardsPage() {
         >
           + Create Custom
         </button>
+      </div>
+
+      {/* Programming a physical card is the point of the product, so it sits
+          above the design gallery rather than below it. */}
+      <div className="mb-8">
+        {profileUrl ? (
+          <NfcWriter profileUrl={profileUrl} />
+        ) : (
+          <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
+            <h2 className="mb-1 text-lg font-bold text-gray-900 dark:text-white">
+              Program your NFC card
+            </h2>
+            <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+              Claim a username first — that&apos;s the link your card will point
+              at.
+            </p>
+            <a
+              href="/dashboard/pages"
+              className="inline-flex rounded-lg bg-primary px-5 py-2.5 font-semibold text-background transition hover:opacity-90"
+            >
+              Set up my page
+            </a>
+          </div>
+        )}
       </div>
 
       {/* Custom Design Form */}
