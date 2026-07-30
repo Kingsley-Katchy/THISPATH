@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
 import { AlertType } from "./Alert";
+import Icon from "./Icon";
 
 interface ToastProps {
   id: string;
@@ -8,28 +11,18 @@ interface ToastProps {
   onClose: () => void;
 }
 
+// Each variant pairs a colour with an icon so the meaning survives for anyone
+// who can't distinguish the colours.
 const toastStyles = {
-  success: {
-    bg: "bg-green-600",
-    icon: "✓",
-  },
-  error: {
-    bg: "bg-red-600",
-    icon: "✕",
-  },
-  warning: {
-    bg: "bg-yellow-600",
-    icon: "⚠",
-  },
-  info: {
-    bg: "bg-blue-600",
-    icon: "ℹ",
-  },
+  success: { bg: "bg-green-700", icon: "mdi:check-circle" },
+  error: { bg: "bg-red-700", icon: "mdi:alert-circle" },
+  warning: { bg: "bg-amber-600", icon: "mdi:alert" },
+  info: { bg: "bg-blue-700", icon: "mdi:information" },
 };
 
-export function Toast({ type, message, onClose, id }: ToastProps) {
+export function Toast({ type, message, onClose }: ToastProps) {
   React.useEffect(() => {
-    const timer = setTimeout(onClose, 3000);
+    const timer = setTimeout(onClose, 4000);
     return () => clearTimeout(timer);
   }, [onClose]);
 
@@ -37,16 +30,20 @@ export function Toast({ type, message, onClose, id }: ToastProps) {
 
   return (
     <div
-      className={`${style.bg} text-white px-6 py-4 rounded-lg shadow-lg flex items-center gap-3 animate-slide-up`}
-      role="alert"
+      className={`${style.bg} flex items-center gap-3 rounded-lg px-4 py-3 text-white shadow-lg animate-slide-up`}
+      // Errors interrupt; everything else waits for a pause. Neither steals focus.
+      role={type === "error" ? "alert" : "status"}
+      aria-live={type === "error" ? "assertive" : "polite"}
     >
-      <span className="text-xl">{style.icon}</span>
-      <span className="font-semibold">{message}</span>
+      <Icon icon={style.icon} width={22} height={22} />
+      <span className="font-medium">{message}</span>
       <button
+        type="button"
         onClick={onClose}
-        className="ml-auto text-white/70 hover:text-white transition"
+        aria-label="Dismiss notification"
+        className="tap-target -mr-1 ml-auto flex items-center justify-center rounded text-white/70 transition hover:text-white"
       >
-        ✕
+        <Icon icon="mdi:close" width={18} height={18} />
       </button>
     </div>
   );
@@ -97,7 +94,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       value={{ toasts, addToast, removeToast, success, error, warning, info }}
     >
       {children}
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
+      <ToastContainer />
     </ToastContext.Provider>
   );
 }

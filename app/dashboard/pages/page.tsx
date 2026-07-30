@@ -50,7 +50,8 @@ export default function LinksPage() {
     title: "",
     url: "",
     icon: "mdi:link",
-    type: "link" as const,
+    // Widened to the full union so an existing link can be loaded in for editing.
+    type: "link" as Link["type"],
     color: "#3B82F6",
   });
 
@@ -99,7 +100,9 @@ export default function LinksPage() {
       toasts.success("Link added successfully!");
     }
 
-    setNewLink({ title: "", url: "", icon: "🔗", type: "link", color: "#3B82F6" });
+    // Was "🔗", which the icon renderer can't resolve — after adding one link
+    // the form reset to a permanently blank icon.
+    setNewLink({ title: "", url: "", icon: "mdi:link", type: "link", color: "#3B82F6" });
     setShowNewLink(false);
   };
 
@@ -145,9 +148,11 @@ export default function LinksPage() {
         <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
           <button
             onClick={() => setShowCustomize(!showCustomize)}
-            className="px-6 py-2.5 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition text-sm md:text-base"
+            aria-expanded={showCustomize}
+            className="flex items-center justify-center gap-2 rounded-lg bg-purple-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-purple-700 md:text-base"
           >
-            🎨 Customize
+            <Icon icon="mdi:palette" width={18} height={18} />
+            Customize
           </button>
           <button
             onClick={() => {

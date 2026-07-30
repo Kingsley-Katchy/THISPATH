@@ -14,6 +14,8 @@ export default function AdminPanel() {
   const [adminPassword, setAdminPassword] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [activeTab, setActiveTab] = useState("prices");
+  // Drives the transient "✓ Prices Saved" state on the save button.
+  const [savedSettings, setSavedSettings] = useState(false);
 
   // Card Pricing State
   const [cardPrices, setCardPrices] = useState({
@@ -80,6 +82,8 @@ export default function AdminPanel() {
   const handleSavePrices = () => {
     localStorage.setItem("cardPrices", JSON.stringify(cardPrices));
     toasts.success("Card prices updated successfully!");
+    setSavedSettings(true);
+    setTimeout(() => setSavedSettings(false), 3000);
   };
 
   // Save Paystack settings
@@ -119,14 +123,6 @@ export default function AdminPanel() {
                 />
               </div>
 
-              {message && (
-                <div className={`p-3 rounded-lg text-center font-semibold ${
-                  message.includes("✓") ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
-                }`}>
-                  {message}
-                </div>
-              )}
-
               <button
                 type="submit"
                 className="w-full px-4 py-3 bg-primary text-black font-bold rounded-lg hover:bg-primary/90 transition-all duration-200 shadow-lg shadow-primary/50"
@@ -146,8 +142,7 @@ export default function AdminPanel() {
                       if (e.target.value.length >= 6) {
                         handleSetPassword(e.target.value);
                       } else if (e.target.value) {
-                        setMessage("Password must be at least 6 characters");
-                        setTimeout(() => setMessage(""), 3000);
+                        toasts.error("Password must be at least 6 characters");
                       }
                     }}
                     className="w-full px-4 py-2 bg-black border border-yellow-500/30 rounded-lg text-white placeholder:text-white/50 focus:border-yellow-500 outline-none transition text-sm"
@@ -222,14 +217,6 @@ export default function AdminPanel() {
 
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {message && (
-          <div className={`mb-6 p-4 rounded-lg font-semibold text-center ${
-            message.includes("✓") ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
-          }`}>
-            {message}
-          </div>
-        )}
-
         {/* Card Pricing Tab */}
         {activeTab === "prices" && (
           <div className="space-y-8">
