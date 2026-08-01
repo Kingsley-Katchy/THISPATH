@@ -2,8 +2,13 @@
 
 A modern, responsive one-page website for THISCORP - Africa's Digital Infrastructure. Built on Trust.
 
+> **New to this project?** Start with **[HANDOVER.md](HANDOVER.md)** — current
+> state, environment setup, database and RLS notes, and known outstanding work.
+
 ## 📚 Documentation
 
+- **[HANDOVER.md](HANDOVER.md)** - Start here: current state and gotchas
+- **[DEPLOY.md](DEPLOY.md)** - Deploying to cPanel (Whogohost) with Node.js
 - **[SETUP.md](SETUP.md)** - Complete setup and deployment guide
 - **[REQUIREMENTS.md](REQUIREMENTS.md)** - Detailed project requirements and specifications
 - **[CHANGELOG.md](CHANGELOG.md)** - Version history and release notes
