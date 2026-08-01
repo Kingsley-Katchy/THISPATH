@@ -40,6 +40,31 @@ if (existsSync(path.join(root, "public"))) {
 // asserts it, so a failed build surfaces here rather than as a 503 in cPanel.
 await access(path.join(standalone, "server.js"));
 
+// The copied package.json still lists every dev dependency and points main at
+// a file that does not exist. cPanel offers a "Run NPM Install" button and some
+// versions run it automatically on create — against that manifest it would
+// install TypeScript, Tailwind and the rest, roughly 30k files, which is enough
+// to exceed the inode quota on a shared plan. An empty dependency set makes
+// that button a harmless no-op.
+await writeFile(
+  path.join(standalone, "package.json"),
+  JSON.stringify(
+    {
+      name: "thispath",
+      version: "1.0.0",
+      private: true,
+      main: "server.js",
+      scripts: { start: "node server.js" },
+      dependencies: {},
+      engines: { node: ">=20.9.0" },
+    },
+    null,
+    2
+  ) + "\n",
+  "utf8"
+);
+console.log("wrote runtime package.json (no install required)");
+
 // Passenger provides PORT. Next's standalone server defaults HOSTNAME to
 // localhost, which is what we want behind Passenger's proxy.
 await writeFile(
