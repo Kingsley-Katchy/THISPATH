@@ -32,7 +32,13 @@ export async function generateMetadata({
   return {
     title: name,
     description,
-    openGraph: { title: `${name} on THISPATH`, description, type: "profile" },
+    alternates: { canonical: `/@${profile.username}` },
+    openGraph: {
+      title: `${name} on THISPATH`,
+      description,
+      type: "profile",
+      url: `/@${profile.username}`,
+    },
   };
 }
 

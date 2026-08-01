@@ -29,6 +29,10 @@ That produces `.next/standalone` — roughly 40 MB and ~1,700 files, versus the
 > `NEXT_PUBLIC_*` values are compiled into the bundle **at build time**, so
 > `.env.local` must hold the production Supabase URL and key when you run this.
 > Setting them in cPanel afterwards has no effect.
+>
+> `NEXT_PUBLIC_SITE_URL` must be the live origin (`https://thiscorp.ng`). It is
+> the base for canonical and Open Graph URLs; if it still says localhost, every
+> shared profile link will preview incorrectly.
 
 ## Upload
 

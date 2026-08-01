@@ -14,7 +14,13 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
+// Open Graph and canonical URLs must be absolute. Without a base, Next resolves
+// them against localhost, so every shared profile link would preview wrongly —
+// which matters more here than on most sites, since sharing is the product.
+export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "THISPATH — Your identity, one tap away",
     template: "%s · THISPATH",
@@ -24,9 +30,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "THISPATH",
+    url: "/",
     title: "THISPATH — Your identity, one tap away",
     description:
       "NFC-powered digital identity. Share every link, profile, and contact detail with a single tap.",
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 };
 

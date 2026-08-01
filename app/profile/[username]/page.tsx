@@ -23,7 +23,15 @@ export async function generateMetadata({
   return {
     title: name,
     description,
-    openGraph: { title: `${name} on THISPATH`, description, type: "profile" },
+    // /@handle and /profile/handle render the same page; point both at the
+    // short form so search engines don't treat it as duplicate content.
+    alternates: { canonical: `/@${profile.username}` },
+    openGraph: {
+      title: `${name} on THISPATH`,
+      description,
+      type: "profile",
+      url: `/@${profile.username}`,
+    },
   };
 }
 
