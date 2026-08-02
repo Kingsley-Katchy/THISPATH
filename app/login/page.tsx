@@ -80,12 +80,6 @@ export default function LoginPage() {
               Create Account
             </Link>
           </div>
-
-          <div className="mt-6 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg text-blue-300 text-xs">
-            <p><strong>Demo credentials:</strong></p>
-            <p>Email: test@example.com</p>
-            <p>Password: test123456</p>
-          </div>
         </div>
       </div>
     </main>

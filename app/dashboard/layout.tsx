@@ -8,6 +8,33 @@ import { useToasts } from "@/components/Toast";
 import ThemeToggle from "@/components/ThemeToggle";
 import Icon from "@/components/Icon";
 
+type NavItem = { name: string; href: string; icon: string };
+type NavGroup = { heading: string | null; items: NavItem[] };
+
+const NAV: NavGroup[] = [
+  {
+    heading: null,
+    items: [
+      { name: "Home", href: "/dashboard", icon: "mdi:view-dashboard" },
+      { name: "My Page", href: "/dashboard/pages", icon: "mdi:link-variant" },
+      { name: "Analytics", href: "/dashboard/analytics", icon: "mdi:chart-box" },
+    ],
+  },
+  {
+    heading: "Cards",
+    items: [
+      { name: "Link a Card", href: "/dashboard/link-card", icon: "mdi:cellphone-nfc" },
+      { name: "Order Cards", href: "/dashboard/order-cards", icon: "mdi:cart" },
+      { name: "Orders", href: "/dashboard/orders", icon: "mdi:receipt-text" },
+      { name: "Card Designs", href: "/dashboard/nfc-cards", icon: "mdi:credit-card-outline" },
+    ],
+  },
+  {
+    heading: "Account",
+    items: [{ name: "Settings", href: "/dashboard/settings", icon: "mdi:cog" }],
+  },
+];
+
 export default function DashboardLayout({
   children,
 }: {
@@ -20,26 +47,29 @@ export default function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push("/login");
-    }
+    if (!loading && !user) router.push("/login");
   }, [user, loading, router]);
+
+  // Close the mobile drawer whenever the route changes.
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
 
   const handleLogout = async () => {
     try {
       await signOut();
-      toasts.success("Logged out successfully");
+      toasts.success("Logged out");
       router.push("/");
-    } catch (error: any) {
-      toasts.error("Failed to logout");
+    } catch {
+      toasts.error("Failed to log out");
     }
   };
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-white dark:bg-black">
+      <div className="flex min-h-dvh items-center justify-center bg-gray-50 dark:bg-black">
         <div
-          className="h-8 w-8 animate-spin rounded-full border-2 border-gray-300 border-t-primary dark:border-gray-700 dark:border-t-primary"
+          className="h-8 w-8 animate-spin rounded-full border-2 border-gray-300 border-t-primary dark:border-gray-700"
           role="status"
         >
           <span className="sr-only">Loading your dashboard</span>
@@ -48,140 +78,141 @@ export default function DashboardLayout({
     );
   }
 
-  const menuItems = [
-    { name: "Home", href: "/dashboard", icon: "mdi:home" },
-    { name: "Link in Bio", href: "/dashboard/pages", icon: "mdi:tree" },
-    { name: "NFC Cards", href: "/dashboard/nfc-cards", icon: "mdi:credit-card" },
-    { name: "Analytics", href: "/dashboard/analytics", icon: "mdi:chart-box" },
-    { name: "Tools", href: "/dashboard/business", icon: "mdi:wrench" },
-    { name: "Settings", href: "/dashboard/settings", icon: "mdi:cog" },
-  ];
+  const isActive = (href: string) =>
+    href === "/dashboard"
+      ? pathname === "/dashboard"
+      : pathname.startsWith(href);
+
+  const initial = profile?.business_name?.trim().charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black flex">
-      {/* Mobile Overlay */}
+    <div className="min-h-dvh bg-gray-50 dark:bg-black">
+      {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-30 md:hidden"
+          className="fixed inset-0 z-30 bg-black/50 md:hidden"
           onClick={() => setSidebarOpen(false)}
-        ></div>
+          aria-hidden="true"
+        />
       )}
 
-      {/* Sidebar Navigation - Desktop & Mobile */}
-      <div
-        className={`fixed md:relative z-40 h-screen w-24 bg-gray-50 dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col py-6 px-3 items-center transition-transform duration-300 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-gray-200 bg-white transition-transform duration-300 md:translate-x-0 dark:border-gray-800 dark:bg-gray-950 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Logo & Brand */}
-        <div className="px-2 pb-4 border-b border-gray-200 dark:border-gray-800 text-center w-full">
-          <h1 className="text-lg font-bold text-gray-900 dark:text-white">
-            <span className="text-primary">T</span>C
-          </h1>
+        {/* Brand / identity */}
+        <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-primary">
+            {profile?.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
+            ) : initial ? (
+              <span className="font-bold">{initial}</span>
+            ) : (
+              <Icon icon="mdi:account" width={22} height={22} />
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-gray-900 dark:text-white">
+              {profile?.business_name || "Your account"}
+            </p>
+            <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+              {profile?.username ? `@${profile.username}` : "No handle yet"}
+            </p>
+          </div>
         </div>
 
-        {/* Menu Items */}
-        <nav className="flex-1 py-8">
-          <div className="flex flex-col items-center gap-6">
-            {menuItems.map((item) => {
-              // "/dashboard" would otherwise match every sub-route.
-              const isActive =
-                item.href === "/dashboard"
-                  ? pathname === "/dashboard"
-                  : pathname.startsWith(item.href);
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          {NAV.map((group) => (
+            <div key={group.heading ?? "main"} className="mb-4">
+              {group.heading && (
+                <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                  {group.heading}
+                </p>
+              )}
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                        active
+                          ? "bg-primary/10 text-primary"
+                          : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white"
+                      }`}
+                    >
+                      <Icon icon={item.icon} width={20} height={20} />
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setSidebarOpen(false)}
-                  // Tells screen readers which destination is the current one.
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex w-full flex-col items-center gap-1.5 rounded-lg px-2 py-2.5 transition duration-200 ${
-                    isActive
-                      ? "bg-primary/10 text-primary"
-                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
-                  }`}
-                >
-                  <Icon icon={item.icon} width={26} height={26} />
-                  <span className="text-center text-[11px] font-medium leading-tight">
-                    {item.name}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+          {profile?.is_admin && (
+            <div className="mb-4">
+              <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                Admin
+              </p>
+              <Link
+                href="/admin"
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white"
+              >
+                <Icon icon="mdi:shield-crown" width={20} height={20} />
+                Admin Panel
+              </Link>
+            </div>
+          )}
         </nav>
 
-        {/* Bottom Section */}
-        <div className="flex flex-col items-center gap-4 border-t border-gray-200 dark:border-gray-800 pt-4">
+        {/* Footer controls */}
+        <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 dark:border-gray-800">
           <ThemeToggle />
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full flex-col items-center gap-1.5 rounded-lg px-2 py-2.5 text-red-600 transition duration-200 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
           >
-            <Icon icon="mdi:logout" width={26} height={26} />
-            <span className="text-[11px] font-medium">Logout</span>
+            <Icon icon="mdi:logout" width={18} height={18} />
+            Logout
           </button>
         </div>
-      </div>
+      </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col w-full md:w-auto">
-        {/* Top Bar */}
-        <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 md:px-8 py-4 flex items-center justify-between">
-          {/* Mobile Menu Button */}
+      {/* Main column */}
+      <div className="flex min-h-dvh flex-col md:pl-64">
+        {/* Top bar */}
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-200 bg-white/80 px-4 py-3 backdrop-blur md:px-8 dark:border-gray-800 dark:bg-gray-950/80">
           <button
             type="button"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
-            aria-expanded={sidebarOpen}
-            className="tap-target flex items-center justify-center rounded-lg text-gray-900 transition hover:bg-gray-100 md:hidden dark:text-white dark:hover:bg-gray-800"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open navigation"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-700 transition hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-gray-800"
           >
-            <Icon
-              icon={sidebarOpen ? "mdi:close" : "mdi:menu"}
-              width={24}
-              height={24}
-            />
+            <Icon icon="mdi:menu" width={22} height={22} />
           </button>
 
-          <div className="hidden md:block flex-1">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-              Welcome, {profile?.business_name || "User"}
-            </h2>
-          </div>
+          {profile?.username && (
+            <a
+              href={`/@${profile.username}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-600"
+            >
+              <Icon icon="mdi:open-in-new" width={16} height={16} />
+              View my page
+            </a>
+          )}
+        </header>
 
-          <div className="flex items-center gap-4">
-            <div className="text-right hidden sm:block">
-              <p className="text-sm font-medium text-gray-900 dark:text-white">
-                {profile?.business_name || "User"}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">{user?.email}</p>
-            </div>
-            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary/20 text-primary">
-              {profile?.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={profile.avatar_url}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : profile?.business_name ? (
-                <span className="text-sm font-bold uppercase">
-                  {profile.business_name.trim().charAt(0)}
-                </span>
-              ) : (
-                <Icon icon="mdi:account" width={22} height={22} />
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Page Content */}
-        <div className="flex-1 overflow-auto p-4 md:p-8">
-          {children}
-        </div>
+        <main className="flex-1 p-4 md:p-8">{children}</main>
       </div>
     </div>
   );

@@ -82,6 +82,30 @@ See **[DEPLOY.md](DEPLOY.md)**. Summary: `npm run build:deploy` produces a
 self-contained bundle in `.next/standalone` for cPanel + Passenger. The app has
 request-time routes and **cannot** be exported as static files.
 
+## Card linking, ordering & dashboard redesign
+
+- **Physical cards** (`cards` table, `supabase/migrations/20260802000000_cards.sql`).
+  A card has a 7-digit `code` and is minted unclaimed. Security-definer RPCs do
+  all the writing: `claim_card`/`unlink_card` (a signed-in user links/releases a
+  card), `generate_card_codes(n)` (admin-only batch mint, in the admin "Card
+  Codes" tab), and `resolve_card_handle` (public). **Stable card URL:**
+  `/c/<code>` (`app/c/[code]`) resolves the code to whatever handle the owner
+  currently publishes and redirects to `/@handle`; unknown/unlinked/unpublished
+  codes get a friendly "not linked yet" page. The card never has to be
+  re-encoded when the owner renames their handle. Users link cards at
+  `/dashboard/link-card`; `NfcWriter` there writes the stable `/c/<code>` URL.
+  Note: `listMyCards` filters by `user_id` explicitly — an admin also satisfies
+  the "read all cards" policy, so relying on RLS alone would list every card.
+- **Card ordering moved into the dashboard** (`/dashboard/order-cards`), reads
+  prices from `site_settings`, and now **records** into `card_orders` (so the
+  Orders page is real). `/checkout` redirects here.
+- **Dashboard redesign.** Labeled, grouped sidebar (`app/dashboard/layout.tsx`)
+  with an identity header and an Admin link for admins. The Home page is a "your
+  page" hub: avatar, handle, copy-link / open / native share, a **QR code**
+  (generated in-browser via the `qrcode` dep, with download), publish badge, and
+  real click stats. Removed the `business` placeholder page; the Orders page is
+  now theme-aware. Demo credentials were removed from the login page.
+
 ## Recently addressed
 
 - **Link reordering.** Drag-to-reorder (desktop) plus up/down buttons (keyboard

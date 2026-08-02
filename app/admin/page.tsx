@@ -5,19 +5,25 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useToasts } from "@/components/Toast";
 import { loadAdminSettings, saveAdminSettings } from "@/lib/site-settings";
+import { generateCardCodes } from "@/lib/cards";
 import { DEFAULT_CARD_OPTIONS, type CardOptions } from "@/lib/config";
 import Icon from "@/components/Icon";
 
 type Tier = keyof CardOptions;
+type Tab = "prices" | "paystack" | "cards";
 
 export default function AdminPanel() {
   const router = useRouter();
   const { user, profile, loading } = useAuth();
   const toasts = useToasts();
 
-  const [activeTab, setActiveTab] = useState<"prices" | "paystack">("prices");
+  const [activeTab, setActiveTab] = useState<Tab>("prices");
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const [batchCount, setBatchCount] = useState(10);
+  const [generating, setGenerating] = useState(false);
+  const [newCodes, setNewCodes] = useState<string[]>([]);
 
   const [cardPrices, setCardPrices] = useState<CardOptions>(DEFAULT_CARD_OPTIONS);
   const [paystackPublicKey, setPaystackPublicKey] = useState("");
@@ -63,6 +69,28 @@ export default function AdminPanel() {
       toasts.error(err.message || "Could not save settings");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleGenerate = async () => {
+    setGenerating(true);
+    try {
+      const codes = await generateCardCodes(batchCount);
+      setNewCodes(codes);
+      toasts.success(`Generated ${codes.length} card codes`);
+    } catch (err: any) {
+      toasts.error(err.message || "Could not generate codes");
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const copyCodes = async () => {
+    try {
+      await navigator.clipboard.writeText(newCodes.join("\n"));
+      toasts.success("Codes copied");
+    } catch {
+      toasts.error("Could not copy");
     }
   };
 
@@ -140,7 +168,7 @@ export default function AdminPanel() {
 
       <div className="border-b border-primary/30">
         <div className="mx-auto flex max-w-7xl gap-8 px-4 sm:px-6 lg:px-8">
-          {(["prices", "paystack"] as const).map((tab) => (
+          {(["prices", "paystack", "cards"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -150,7 +178,11 @@ export default function AdminPanel() {
                   : "border-transparent text-white/70 hover:text-white"
               }`}
             >
-              {tab === "prices" ? "Card Pricing" : "Paystack"}
+              {tab === "prices"
+                ? "Card Pricing"
+                : tab === "paystack"
+                  ? "Paystack"
+                  : "Card Codes"}
             </button>
           ))}
         </div>
@@ -197,7 +229,7 @@ export default function AdminPanel() {
               {saving ? "Saving…" : "Save Card Prices"}
             </button>
           </div>
-        ) : (
+        ) : activeTab === "paystack" ? (
           <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-gray-900 to-black p-8">
             <h2 className="mb-8 text-2xl font-bold">Paystack</h2>
 
@@ -251,6 +283,64 @@ export default function AdminPanel() {
             >
               {saving ? "Saving…" : "Save Paystack Settings"}
             </button>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-gray-900 to-black p-8">
+            <h2 className="mb-2 text-2xl font-bold">Generate Card Codes</h2>
+            <p className="mb-8 text-sm text-white/70">
+              Mint unclaimed 7-digit codes to print or encode onto physical
+              cards. A customer links a card by typing its code, and the stable
+              URL <span className="font-mono">/c/&lt;code&gt;</span> then points
+              at their page.
+            </p>
+
+            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div>
+                <label className="mb-2 block text-sm text-white/70">
+                  How many
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={batchCount}
+                  onChange={(e) =>
+                    setBatchCount(
+                      Math.max(1, Math.min(500, parseInt(e.target.value) || 1))
+                    )
+                  }
+                  className="w-32 rounded-lg border border-primary/30 bg-gray-800 px-4 py-2 text-white outline-none transition focus:border-primary"
+                />
+              </div>
+              <button
+                onClick={handleGenerate}
+                disabled={generating}
+                className="rounded-lg bg-primary px-6 py-2.5 font-bold text-black transition hover:bg-primary/90 disabled:opacity-50"
+              >
+                {generating ? "Generating…" : "Generate"}
+              </button>
+            </div>
+
+            {newCodes.length > 0 && (
+              <div className="rounded-lg border border-primary/20 bg-black p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-sm font-semibold text-white">
+                    {newCodes.length} new codes
+                  </p>
+                  <button
+                    onClick={copyCodes}
+                    className="rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary transition hover:bg-primary/20"
+                  >
+                    Copy all
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm text-white/90 sm:grid-cols-3 md:grid-cols-4">
+                  {newCodes.map((c) => (
+                    <span key={c}>{c}</span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

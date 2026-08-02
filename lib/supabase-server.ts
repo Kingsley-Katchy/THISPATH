@@ -17,6 +17,23 @@ const supabasePublic = createClient(
 );
 
 /**
+ * Maps a physical card's 7-digit code to the handle it currently points at.
+ * Returns null when the code is unknown, unlinked, or its owner's page is not
+ * published — the RPC is security definer and only ever reveals a live handle.
+ */
+export async function resolveCardHandle(code: string): Promise<string | null> {
+  const normalized = code.replace(/\D/g, "");
+  if (!/^[0-9]{7}$/.test(normalized)) return null;
+
+  const { data, error } = await supabasePublic.rpc("resolve_card_handle", {
+    p_code: normalized,
+  });
+
+  if (error || !data) return null;
+  return data as string;
+}
+
+/**
  * Loads a published profile by handle. Returns null when the handle is unknown,
  * unpublished, or Supabase is unreachable — the caller renders a 404 either way,
  * so an outage never leaks as a stack trace on a public page.
