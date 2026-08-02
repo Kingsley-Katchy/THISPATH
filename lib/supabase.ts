@@ -30,7 +30,20 @@ export type UserProfile = {
   profile_color: string;
   accent_color: string;
   is_published: boolean;
+  is_admin: boolean;
   created_at: string;
+  updated_at: string;
+};
+
+export type SiteSettings = {
+  id: number;
+  card_prices: {
+    standard: { name: string; price: number; description: string };
+    premium: { name: string; price: number; description: string };
+    enterprise: { name: string; price: number; description: string };
+  };
+  paystack_public_key: string;
+  paystack_enabled: boolean;
   updated_at: string;
 };
 

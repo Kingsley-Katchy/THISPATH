@@ -82,16 +82,36 @@ See **[DEPLOY.md](DEPLOY.md)**. Summary: `npm run build:deploy` produces a
 self-contained bundle in `.next/standalone` for cPanel + Passenger. The app has
 request-time routes and **cannot** be exported as static files.
 
+## Recently addressed
+
+- **Link reordering.** Drag-to-reorder (desktop) plus up/down buttons (keyboard
+  and touch) on each link in the Link-in-Bio editor. Both persist `position` via
+  `reorderLinks` in `lib/profile-links.ts`; the public page already sorts by it.
+- **Profile photos.** `avatars` storage bucket (public read, owner-scoped writes
+  keyed on `avatars/<uid>/…`). Upload UI lives in the Link-in-Bio customize
+  panel (`lib/avatar.ts`); shown on the public page, dashboard preview, and
+  top bar.
+- **Admin panel is now server-authorised.** `app/admin` requires a Supabase
+  session with `user_profiles.is_admin`; the browser password and the Paystack
+  **secret key** are gone entirely. Card prices and the Paystack *public* key
+  live in the `site_settings` singleton (readable by all, writable only by
+  admins via RLS). `lib/config.ts` and the checkout read from it. Grant admin
+  with `update user_profiles set is_admin = true where user_id = …`.
+- **Dashboard data is real.** Home and Analytics aggregate `profile_links.clicks`
+  instead of showing zeros. The orphaned fake-save pages (`social`, `menu`,
+  `design`) were removed; `settings` is now in the sidebar and shows the real
+  email.
+- **Self-serve account deletion.** The `delete-account` edge function
+  (`supabase/functions/delete-account`) removes the caller's auth user with the
+  service role — scoped to their own JWT — cascading to profile and links and
+  clearing their avatar. The Settings "Delete Account" button calls it, then
+  signs out. `supabase/functions` is excluded from the app tsconfig (Deno, not
+  Next). Deploying a change: redeploy the function via Supabase (MCP/CLI).
+
 ## Outstanding
 
 Known and deliberately not addressed:
 
-1. **The admin panel is insecure.** `app/admin/page.tsx` compares its password
-   in the browser and keeps a Paystack **secret key** in `localStorage`, where
-   any XSS can read it. Needs a server-side redesign before real use.
-2. **NFC is untested on hardware.** The code paths are complete but no physical
+1. **NFC is untested on hardware.** The code paths are complete but no physical
    tag has been written.
-3. **The signup flow has not been exercised end to end** through the real form.
-4. `user_pages` is dead weight and can probably be dropped.
-5. Several dashboard pages (analytics, menu, social, design) still render
-   placeholder data.
+2. `user_pages` is dead weight and can probably be dropped.

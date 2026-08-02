@@ -2,10 +2,13 @@
 
 import { useAuth } from "@/lib/auth-context";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useToasts } from "@/components/Toast";
+import { supabase } from "@/lib/supabase";
 
 export default function SettingsPage() {
-  const { profile, updateProfile } = useAuth();
+  const { user, profile, updateProfile, signOut } = useAuth();
+  const router = useRouter();
   const toasts = useToasts();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -18,6 +21,33 @@ export default function SettingsPage() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const [deleting, setDeleting] = useState(false);
+
+  // Permanent, self-serve deletion. The browser can't remove an auth.users row,
+  // so this calls the `delete-account` edge function, which does it with the
+  // service role scoped to the caller's own JWT, then signs out.
+  const handleDeleteRequest = async () => {
+    const confirmed = window.confirm(
+      "This permanently deletes your account, page, and links. This cannot be undone. Continue?"
+    );
+    if (!confirmed) return;
+
+    setDeleting(true);
+    try {
+      const { error } = await supabase.functions.invoke("delete-account", {
+        method: "POST",
+      });
+      if (error) throw error;
+
+      toasts.success("Your account has been deleted.");
+      await signOut().catch(() => {});
+      router.replace("/");
+    } catch (err: any) {
+      toasts.error(err.message || "Could not delete your account");
+      setDeleting(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -117,22 +147,38 @@ export default function SettingsPage() {
           <div className="space-y-4">
             <div className="p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
               <p className="text-gray-600 dark:text-gray-400 text-sm mb-1">Email Address</p>
-              <p className="text-gray-900 dark:text-white font-semibold">{profile?.user_id}</p>
+              <p className="text-gray-900 dark:text-white font-semibold">{user?.email || "—"}</p>
             </div>
 
-            <div className="p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
-              <p className="text-gray-600 dark:text-gray-400 text-sm mb-1">Account Status</p>
-              <p className="text-green-600 dark:text-green-400 font-semibold">✓ Verified</p>
-            </div>
+            {profile?.username && (
+              <div className="p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
+                <p className="text-gray-600 dark:text-gray-400 text-sm mb-1">Public Page</p>
+                <p className="text-gray-900 dark:text-white font-semibold">
+                  @{profile.username}
+                  <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
+                    {profile.is_published ? "· Published" : "· Private"}
+                  </span>
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Danger Zone */}
         <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-lg p-6">
-          <h2 className="text-xl font-bold text-red-700 dark:text-red-400 mb-6">Danger Zone</h2>
+          <h2 className="text-xl font-bold text-red-700 dark:text-red-400 mb-2">Danger Zone</h2>
+          <p className="mb-6 text-sm text-red-700/80 dark:text-red-300/80">
+            Deleting your account permanently removes your profile, links, and
+            page. This can&apos;t be undone.
+          </p>
 
-          <button className="px-6 py-3 bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400 font-semibold rounded-lg hover:bg-red-200 dark:hover:bg-red-500/30 transition border border-red-200 dark:border-red-500/30">
-            Delete Account
+          <button
+            type="button"
+            onClick={handleDeleteRequest}
+            disabled={deleting}
+            className="px-6 py-3 bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400 font-semibold rounded-lg hover:bg-red-200 dark:hover:bg-red-500/30 transition border border-red-200 dark:border-red-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {deleting ? "Deleting…" : "Delete Account"}
           </button>
         </div>
       </div>

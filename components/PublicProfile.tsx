@@ -18,6 +18,7 @@ export interface ProfileData {
   username: string;
   displayName?: string | null;
   bio: string;
+  avatarUrl?: string | null;
   profileColor: string;
   accentColor: string;
   links: ProfileLink[];
@@ -118,10 +119,17 @@ export default function PublicProfile({ profile }: { profile: ProfileData }) {
           style={{ backgroundColor: profile.profileColor, color: headerText }}
         >
           <div
-            className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full"
+            className="mx-auto mb-6 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full"
             style={{ backgroundColor: `${headerText}26` }}
           >
-            {profile.displayName ? (
+            {profile.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profile.avatarUrl}
+                alt={profile.displayName || `@${profile.username}`}
+                className="h-full w-full object-cover"
+              />
+            ) : profile.displayName ? (
               <span className="text-3xl font-bold uppercase">
                 {profile.displayName.trim().charAt(0)}
               </span>

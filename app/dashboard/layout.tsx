@@ -54,6 +54,7 @@ export default function DashboardLayout({
     { name: "NFC Cards", href: "/dashboard/nfc-cards", icon: "mdi:credit-card" },
     { name: "Analytics", href: "/dashboard/analytics", icon: "mdi:chart-box" },
     { name: "Tools", href: "/dashboard/business", icon: "mdi:wrench" },
+    { name: "Settings", href: "/dashboard/settings", icon: "mdi:cog" },
   ];
 
   return (
@@ -158,8 +159,15 @@ export default function DashboardLayout({
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400">{user?.email}</p>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary">
-              {profile?.business_name ? (
+            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary/20 text-primary">
+              {profile?.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.avatar_url}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : profile?.business_name ? (
                 <span className="text-sm font-bold uppercase">
                   {profile.business_name.trim().charAt(0)}
                 </span>

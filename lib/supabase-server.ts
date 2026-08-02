@@ -30,7 +30,7 @@ export async function getPublicProfile(
   const { data: profile, error } = await supabasePublic
     .from("user_profiles")
     .select(
-      "user_id, username, bio, profile_color, accent_color, business_name"
+      "user_id, username, bio, profile_color, accent_color, business_name, avatar_url"
     )
     .eq("username", username)
     .eq("is_published", true)
@@ -43,6 +43,7 @@ export async function getPublicProfile(
         | "profile_color"
         | "accent_color"
         | "business_name"
+        | "avatar_url"
       >
     >();
 
@@ -59,6 +60,7 @@ export async function getPublicProfile(
     username: profile.username ?? username,
     displayName: profile.business_name || null,
     bio: profile.bio ?? "",
+    avatarUrl: profile.avatar_url ?? null,
     profileColor: profile.profile_color || "#FF6B6B",
     accentColor: profile.accent_color || "#4ECDC4",
     links: ((links ?? []) as ProfileLinkRow[]).map((l) => ({

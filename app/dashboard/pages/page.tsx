@@ -1,15 +1,17 @@
 "use client";
 
 import { useAuth } from "@/lib/auth-context";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToasts } from "@/components/Toast";
 import IconPicker from "@/components/IconPicker";
 import Icon from "@/components/Icon";
+import { uploadAvatar, removeAvatar } from "@/lib/avatar";
 import type { ProfileLinkRow } from "@/lib/supabase";
 import {
   createLink,
   deleteLink,
   listLinks,
+  reorderLinks,
   saveProfileSettings,
   updateLink,
 } from "@/lib/profile-links";
@@ -36,12 +38,14 @@ export default function LinksPage() {
     color: "#3B82F6",
   });
 
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [customization, setCustomization] = useState({
     bio: "",
     profileColor: "#FF6B6B",
     accentColor: "#4ECDC4",
     username: "",
     isPublished: false,
+    avatarUrl: null as string | null,
   });
 
   // Seed the form from the profile once auth resolves.
@@ -53,8 +57,46 @@ export default function LinksPage() {
       accentColor: profile.accent_color || "#4ECDC4",
       username: profile.username ?? "",
       isPublished: profile.is_published ?? false,
+      avatarUrl: profile.avatar_url ?? null,
     });
   }, [profile]);
+
+  // Avatar uploads persist immediately — there's no "save" step for a photo, so
+  // the file is stored and the profile row updated the moment one is chosen.
+  const handleAvatarChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-selecting the same file after a failure
+    if (!file || !profile?.user_id) return;
+
+    setUploadingAvatar(true);
+    try {
+      const url = await uploadAvatar(profile.user_id, file);
+      setCustomization((c) => ({ ...c, avatarUrl: url }));
+      await updateProfile({ avatar_url: url });
+      toasts.success("Photo updated");
+    } catch (err: any) {
+      toasts.error(err.message || "Could not upload the photo");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!profile?.user_id) return;
+    setUploadingAvatar(true);
+    try {
+      await removeAvatar(profile.user_id);
+      setCustomization((c) => ({ ...c, avatarUrl: null }));
+      await updateProfile({ avatar_url: null as any });
+      toasts.success("Photo removed");
+    } catch (err: any) {
+      toasts.error(err.message || "Could not remove the photo");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   useEffect(() => {
     if (!profile?.user_id) return;
@@ -141,6 +183,74 @@ export default function LinksPage() {
     } catch (err: any) {
       setLinks(previous);
       toasts.error(err.message || "Could not delete the link");
+    }
+  };
+
+  // Drag-to-reorder (desktop pointer). The up/down buttons remain for keyboard
+  // and touch, where native HTML5 drag is unreliable.
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  // Order captured when a drag begins, so a failed persist can roll back to it.
+  const dragStartOrder = useRef<Link[] | null>(null);
+
+  const handleDragStart = (id: string) => {
+    setDraggingId(id);
+    dragStartOrder.current = links;
+  };
+
+  // Live preview: as the dragged row passes over another, splice it into that
+  // slot so the list rearranges under the cursor. Nothing is persisted yet.
+  const handleDragOverRow = (overId: string) => {
+    if (!draggingId || draggingId === overId) return;
+    setLinks((prev) => {
+      const from = prev.findIndex((l) => l.id === draggingId);
+      const to = prev.findIndex((l) => l.id === overId);
+      if (from === -1 || to === -1) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+  };
+
+  const handleDragEnd = async () => {
+    const startOrder = dragStartOrder.current;
+    setDraggingId(null);
+    dragStartOrder.current = null;
+    if (!startOrder) return;
+
+    // Nothing actually moved — skip the write.
+    const unchanged =
+      startOrder.length === links.length &&
+      startOrder.every((l, i) => l.id === links[i].id);
+    if (unchanged) return;
+
+    try {
+      await reorderLinks(links.map((l) => l.id));
+    } catch (err: any) {
+      setLinks(startOrder);
+      toasts.error(err.message || "Could not reorder your links");
+    }
+  };
+
+  // Move a link one slot up or down and persist the new order. Optimistic: the
+  // list reorders immediately and rolls back if the write is rejected, so
+  // dragging feels instant even on a slow connection.
+  const moveLink = async (id: string, direction: "up" | "down") => {
+    const index = links.findIndex((l) => l.id === id);
+    if (index === -1) return;
+    const target = direction === "up" ? index - 1 : index + 1;
+    if (target < 0 || target >= links.length) return;
+
+    const previous = links;
+    const next = [...links];
+    [next[index], next[target]] = [next[target], next[index]];
+    setLinks(next);
+
+    try {
+      await reorderLinks(next.map((l) => l.id));
+    } catch (err: any) {
+      setLinks(previous);
+      toasts.error(err.message || "Could not reorder your links");
     }
   };
 
@@ -233,6 +343,58 @@ export default function LinksPage() {
           <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
             Customize Your Profile
           </h2>
+
+          {/* Profile photo. Persists on selection — no separate save step. */}
+          <div className="mb-6 flex items-center gap-5">
+            <div
+              className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full"
+              style={{ backgroundColor: customization.profileColor }}
+            >
+              {customization.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={customization.avatarUrl}
+                  alt="Your profile photo"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <Icon icon="mdi:account" width={40} height={40} className="text-white" />
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <label
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-900 transition hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 ${
+                  uploadingAvatar ? "pointer-events-none opacity-50" : ""
+                }`}
+              >
+                <Icon icon="mdi:camera" width={18} height={18} />
+                {uploadingAvatar
+                  ? "Uploading…"
+                  : customization.avatarUrl
+                    ? "Change photo"
+                    : "Upload photo"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleAvatarChange}
+                  disabled={uploadingAvatar}
+                  className="hidden"
+                />
+              </label>
+              {customization.avatarUrl && !uploadingAvatar && (
+                <button
+                  type="button"
+                  onClick={handleRemoveAvatar}
+                  className="text-left text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                >
+                  Remove photo
+                </button>
+              )}
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                JPEG, PNG, WebP or GIF · up to 2 MB
+              </p>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -515,11 +677,53 @@ export default function LinksPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">
-            {links.map((link) => (
+            {links.map((link, index) => (
               <div
                 key={link.id}
-                className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4 flex items-center justify-between hover:border-gray-300 dark:hover:border-gray-700 transition"
+                draggable
+                onDragStart={() => handleDragStart(link.id)}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  handleDragOverRow(link.id);
+                }}
+                onDragEnd={handleDragEnd}
+                onDrop={(e) => e.preventDefault()}
+                className={`bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4 flex items-center justify-between transition hover:border-gray-300 dark:hover:border-gray-700 ${
+                  draggingId === link.id ? "opacity-50 ring-2 ring-primary" : ""
+                }`}
               >
+                {/* Drag handle (desktop) — the whole row is draggable, but the
+                    grip makes the affordance obvious. */}
+                <div
+                  className="mr-1 hidden cursor-grab text-gray-400 active:cursor-grabbing md:block"
+                  aria-hidden="true"
+                >
+                  <Icon icon="mdi:drag-vertical" width={20} height={20} />
+                </div>
+
+                {/* Reorder controls. Buttons (not drag-only) so they work with a
+                    keyboard and on touch, where drag is fiddly. */}
+                <div className="mr-2 flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => moveLink(link.id, "up")}
+                    disabled={index === 0}
+                    aria-label={`Move ${link.title} up`}
+                    className="rounded p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                  >
+                    <Icon icon="mdi:chevron-up" width={20} height={20} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveLink(link.id, "down")}
+                    disabled={index === links.length - 1}
+                    aria-label={`Move ${link.title} down`}
+                    className="rounded p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                  >
+                    <Icon icon="mdi:chevron-down" width={20} height={20} />
+                  </button>
+                </div>
+
                 <div className="flex items-center gap-4 flex-1">
                   <div
                     className="w-12 h-12 rounded-lg flex items-center justify-center text-xl"
@@ -592,7 +796,16 @@ export default function LinksPage() {
               className="rounded-lg p-8 text-white text-center"
               style={{ backgroundColor: customization.profileColor }}
             >
-              <div className="w-20 h-20 rounded-full bg-white/20 mx-auto mb-4"></div>
+              <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-white/20">
+                {customization.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={customization.avatarUrl}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : null}
+              </div>
               <h3 className="text-2xl font-bold mb-2">@{customization.username}</h3>
               <p className="text-white/80 mb-8">{customization.bio}</p>
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { useAuth } from "@/lib/auth-context";
-import { getCardPrices, getPaystackSettings, CardOptions, PaystackSettings } from "@/lib/config";
+import { getSiteSettings, CardOptions, PaystackSettings } from "@/lib/config";
 
 declare global {
   interface Window {
@@ -26,7 +26,6 @@ export default function Checkout() {
   });
   const [paystackSettings, setPaystackSettings] = useState<PaystackSettings>({
     publicKey: "",
-    secretKey: "",
     enabled: false,
   });
   const [formData, setFormData] = useState({
@@ -45,8 +44,15 @@ export default function Checkout() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    setCardOptions(getCardPrices());
-    setPaystackSettings(getPaystackSettings());
+    let cancelled = false;
+    getSiteSettings().then(({ cardOptions, paystack }) => {
+      if (cancelled) return;
+      setCardOptions(cardOptions);
+      setPaystackSettings(paystack);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const currentCard = cardOptions[selectedCard as keyof typeof cardOptions];

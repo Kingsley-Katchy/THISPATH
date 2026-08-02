@@ -60,6 +60,24 @@ export async function deleteLink(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+/**
+ * Persists the display order of a user's links. Callers pass the ids in the
+ * order they should appear; each row's `position` is rewritten to its index so
+ * the public page (which sorts by position) matches the dashboard exactly.
+ * The writes run in parallel and any failure rejects the whole call, letting
+ * the UI roll back to the previous order.
+ */
+export async function reorderLinks(ids: string[]): Promise<void> {
+  const results = await Promise.all(
+    ids.map((id, position) =>
+      supabase.from("profile_links").update({ position }).eq("id", id)
+    )
+  );
+
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw new Error(failed.error.message);
+}
+
 export type ProfileSettings = {
   username: string;
   bio: string;
