@@ -1,0 +1,89 @@
+name: Build deploy bundle
+
+# Builds the Next.js standalone bundle on a Linux runner and publishes it as a
+# rolling GitHub Release asset, so the WhoGoHost server can fetch it with a
+# single curl. The shared plan cannot build this app itself: Turbopack is killed
+# by the CloudLinux process limit, and `next build --webpack` hits a Next 16
+# module-resolution bug. Building here sidesteps both, and because the runner is
+# Linux the bundle ships the correct native sharp binary.
+
+on:
+  push:
+    branches:
+      - main
+      - feat/supabase-and-ui-overhaul
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-bundle
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # NEXT_PUBLIC_* values are inlined into the client bundle at build time.
+      # If they are missing the site builds "successfully" but every Supabase
+      # call fails at runtime, so fail loudly here instead.
+      - name: Check required build secrets
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+        run: |
+          missing=""
+          [ -n "$SUPABASE_URL" ]      || missing="$missing NEXT_PUBLIC_SUPABASE_URL"
+          [ -n "$SUPABASE_ANON_KEY" ] || missing="$missing NEXT_PUBLIC_SUPABASE_ANON_KEY"
+          [ -n "$SITE_URL" ]          || missing="$missing NEXT_PUBLIC_SITE_URL"
+          if [ -n "$missing" ]; then
+            echo "Missing repository secrets:$missing"
+            echo "Add them under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      # NEXT_PUBLIC_GA_ID is deliberately not set. Analytics.tsx only skips when
+      # the value is empty, so a placeholder like G-XXXXXXXXXX would ship a live
+      # gtag script pointing at a property that does not exist.
+      - name: Build standalone bundle
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build:deploy
+
+      - name: Sanity-check the bundle
+        run: |
+          test -f .next/standalone/server.js
+          test -d .next/standalone/.next/static
+          # Passenger runs this on AlmaLinux; a bundle without the glibc sharp
+          # binary would 500 on every next/image request.
+          test -d .next/standalone/node_modules/@img/sharp-linux-x64
+          echo "BUILD_ID: $(cat .next/standalone/.next/BUILD_ID)"
+
+      - name: Package bundle
+        run: tar -czf thispath-deploy.tar.gz -C .next/standalone .
+
+      - name: Publish rolling release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: deploy-latest
+          name: Latest deploy bundle
+          body: |
+            Automated build of `${{ github.sha }}` from `${{ github.ref_name }}`.
+            Fetch on the server with `scripts/server-deploy.sh`.
+          files: thispath-deploy.tar.gz
+          make_latest: true
