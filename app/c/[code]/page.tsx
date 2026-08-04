@@ -9,7 +9,7 @@ type Params = { code: string };
 // owner currently publishes and forward to it. The card's printed code never
 // changes, so the owner can rename their handle without reprinting anything.
 export const metadata: Metadata = {
-  title: "THISPATH card",
+  title: "THISCORP card",
   robots: { index: false },
 };
 
@@ -37,7 +37,7 @@ export default async function CardPage({
         <h1 className="mb-2 text-2xl font-bold">This card isn&apos;t linked yet</h1>
         <p className="mb-6 text-sm text-white/70">
           Card <span className="font-mono text-white">{code}</span> hasn&apos;t
-          been connected to a THISPATH page — or that page isn&apos;t published.
+          been connected to a THISCORP page — or that page isn&apos;t published.
         </p>
         <Link
           href="/dashboard/link-card"
@@ -49,7 +49,7 @@ export default async function CardPage({
           href="/signup"
           className="block rounded-lg border border-white/20 px-6 py-3 font-semibold text-white transition hover:bg-white/10"
         >
-          Create a THISPATH page
+          Create a THISCORP page
         </Link>
       </div>
     </main>

@@ -49,11 +49,11 @@ export default function Features() {
         </div>
 
         {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="tilt-stage grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {features.map((feature, index) => (
             <div
               key={index}
-              className="group relative bg-gradient-to-br from-black to-gray-900 border border-primary/20 rounded-2xl p-8 hover:border-primary/50 transition-all duration-300 overflow-hidden"
+              className="tilt-3d group relative bg-gradient-to-br from-black to-gray-900 border border-primary/20 rounded-2xl p-8 hover:border-primary/50 overflow-hidden"
             >
               {/* Glow Effect */}
               <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>

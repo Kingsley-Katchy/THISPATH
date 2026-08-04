@@ -127,7 +127,7 @@ export default function OrderCardsPage() {
           Order NFC Cards
         </h1>
         <p className="mt-1 text-sm text-gray-600 md:text-base dark:text-gray-400">
-          Premium THISPATH cards, encoded with your unique code and ready to tap.
+          Premium THISCORP cards, encoded with your unique code and ready to tap.
         </p>
       </div>
 

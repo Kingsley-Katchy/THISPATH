@@ -3,7 +3,7 @@ export default function Services() {
   const services = [
     {
       icon: "mdi:shield-key",
-      title: "THISPATH",
+      title: "THISCORP",
       description: "NFC-enabled digital identity, contact sharing, and corporate access control.",
       features: ["Instant Contact Sharing", "Verified Credentials", "Access Control"],
     },
@@ -55,11 +55,11 @@ export default function Services() {
         </div>
 
         {/* Services Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="tilt-stage grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {services.map((service, index) => (
             <div
               key={index}
-              className="group bg-black/50 border border-white/10 rounded-2xl p-8 hover:border-primary/50 transition-all duration-300 hover:shadow-lg hover:shadow-primary/20"
+              className="tilt-3d group bg-black/50 border border-white/10 rounded-2xl p-8 hover:border-primary/50"
             >
               {/* Icon */}
               <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">

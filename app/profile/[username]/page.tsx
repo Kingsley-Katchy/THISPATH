@@ -27,7 +27,7 @@ export async function generateMetadata({
     // short form so search engines don't treat it as duplicate content.
     alternates: { canonical: `/@${profile.username}` },
     openGraph: {
-      title: `${name} on THISPATH`,
+      title: `${name} on THISCORP`,
       description,
       type: "profile",
       url: `/@${profile.username}`,

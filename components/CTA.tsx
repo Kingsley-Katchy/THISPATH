@@ -23,7 +23,7 @@ export default function CTA() {
 
           {/* Description */}
           <p className="text-white/70 text-lg md:text-xl mb-10 max-w-3xl mx-auto leading-relaxed">
-            Start your journey with THISPATH today. Get your NFC card, activate
+            Start your journey with THISCORP today. Get your NFC card, activate
             your digital identity, and unlock access to the entire THISCORP
             ecosystem.
           </p>

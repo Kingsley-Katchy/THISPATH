@@ -1,7 +1,7 @@
 export default function Footer() {
   const navigation = {
     services: [
-      { name: "THISPATH", href: "#products" },
+      { name: "THISCORP", href: "#products" },
       { name: "THISPAY", href: "#services" },
       { name: "THISPORT", href: "#services" },
       { name: "THISCARE", href: "#services" },

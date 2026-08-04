@@ -22,16 +22,16 @@ export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:300
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "THISPATH — Your identity, one tap away",
-    template: "%s · THISPATH",
+    default: "THISCORP — Your identity, one tap away",
+    template: "%s · THISCORP",
   },
   description:
     "NFC-powered digital identity. Share every link, profile, and contact detail with a single tap.",
   openGraph: {
     type: "website",
-    siteName: "THISPATH",
+    siteName: "THISCORP",
     url: "/",
-    title: "THISPATH — Your identity, one tap away",
+    title: "THISCORP — Your identity, one tap away",
     description:
       "NFC-powered digital identity. Share every link, profile, and contact detail with a single tap.",
   },

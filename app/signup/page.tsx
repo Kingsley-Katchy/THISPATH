@@ -86,7 +86,7 @@ export default function SignupPage() {
     <main className="min-h-screen bg-black flex items-center justify-center px-4 py-20">
       <div className="w-full max-w-md">
         <div className="bg-gradient-to-br from-gray-900 to-black border border-primary/30 rounded-2xl p-8">
-          <h1 className="text-3xl font-bold text-white mb-2 text-center">THISPATH</h1>
+          <h1 className="text-3xl font-bold text-white mb-2 text-center">THISCORP</h1>
           <p className="text-white/70 text-center mb-8">Create your business account</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">

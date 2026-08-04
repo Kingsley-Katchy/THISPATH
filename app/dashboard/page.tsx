@@ -49,7 +49,7 @@ export default function DashboardPage() {
   const share = async () => {
     if (navigator.share) {
       try {
-        await navigator.share({ title: "My THISPATH page", url: publicUrl });
+        await navigator.share({ title: "My THISCORP page", url: publicUrl });
       } catch {
         /* dismissed */
       }
@@ -146,7 +146,7 @@ export default function DashboardPage() {
             </div>
 
             <div className="shrink-0 self-center md:self-auto">
-              <QrCode value={publicUrl} filename={`thispath-${profile.username}.png`} />
+              <QrCode value={publicUrl} filename={`thiscorp-${profile.username}.png`} />
             </div>
           </div>
 

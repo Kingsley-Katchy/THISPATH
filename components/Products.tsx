@@ -53,7 +53,7 @@ export default function Products() {
                     <div className="w-64 h-40 bg-gradient-to-br from-white via-gray-100 to-white rounded-2xl shadow-2xl border-2 border-primary/50 relative overflow-hidden">
                       <div className="absolute top-6 left-6 w-16 h-16 bg-primary/20 rounded-full"></div>
                       <div className="absolute bottom-6 right-6">
-                        <span className="text-2xl font-bold text-primary">THISPATH</span>
+                        <span className="text-2xl font-bold text-primary">THISCORP</span>
                       </div>
                       <div className="absolute inset-0 bg-gradient-to-br from-transparent to-primary/5"></div>
                     </div>

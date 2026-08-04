@@ -34,7 +34,7 @@ export async function generateMetadata({
     description,
     alternates: { canonical: `/@${profile.username}` },
     openGraph: {
-      title: `${name} on THISPATH`,
+      title: `${name} on THISCORP`,
       description,
       type: "profile",
       url: `/@${profile.username}`,

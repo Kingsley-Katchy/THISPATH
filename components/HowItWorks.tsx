@@ -10,7 +10,7 @@ export default function HowItWorks() {
     {
       number: "02",
       title: "Activate Card",
-      description: "Link your NFC-enabled THISPATH card to your profile for instant access.",
+      description: "Link your NFC-enabled THISCORP card to your profile for instant access.",
       icon: "mdi:credit-card",
     },
     {
@@ -37,7 +37,7 @@ export default function HowItWorks() {
             <span className="text-gradient">Works</span>
           </h2>
           <p className="text-white/70 text-lg max-w-3xl mx-auto">
-            Get started with THISPATH in four simple steps. It's fast, secure, and designed for everyone.
+            Get started with THISCORP in four simple steps. It's fast, secure, and designed for everyone.
           </p>
         </div>
 

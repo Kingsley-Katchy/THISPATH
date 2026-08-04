@@ -84,7 +84,7 @@ export default function PublicProfile({ profile }: { profile: ProfileData }) {
 
   const share = async () => {
     const url = window.location.href;
-    const title = `@${profile.username} on THISPATH`;
+    const title = `@${profile.username} on THISCORP`;
 
     // Native share sheet is the expected affordance on mobile, which is where
     // an NFC tap lands the visitor. Clipboard is the desktop fallback.
@@ -224,7 +224,7 @@ export default function PublicProfile({ profile }: { profile: ProfileData }) {
         <footer className="mt-10 text-center">
           <p className="text-sm text-muted-foreground">
             Powered by{" "}
-            <span className="font-semibold text-foreground">THISPATH</span>
+            <span className="font-semibold text-foreground">THISCORP</span>
           </p>
         </footer>
       </main>

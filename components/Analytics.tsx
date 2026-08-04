@@ -3,11 +3,16 @@
 import Script from "next/script";
 
 export default function Analytics() {
-  // Replace with your actual Google Analytics tracking ID
   const GA_TRACKING_ID = process.env.NEXT_PUBLIC_GA_ID || "";
 
-  // Only render if GA_TRACKING_ID is set
-  if (!GA_TRACKING_ID) {
+  // The placeholder from .env.local.example is a real value as far as the old
+  // emptiness check was concerned, so an unconfigured environment still shipped
+  // a googletagmanager request to a property that does not exist — a
+  // third-party round trip on every page view, collecting nothing. Treat any
+  // ID that is still the placeholder shape as unset.
+  const isPlaceholder = /^G-X+$/i.test(GA_TRACKING_ID);
+
+  if (!GA_TRACKING_ID || isPlaceholder) {
     return null;
   }
 

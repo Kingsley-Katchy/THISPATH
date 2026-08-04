@@ -11,7 +11,7 @@ import Icon from "@/components/Icon";
  */
 export default function QrCode({
   value,
-  filename = "thispath-qr.png",
+  filename = "thiscorp-qr.png",
   size = 176,
 }: {
   value: string;

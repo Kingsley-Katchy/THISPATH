@@ -5,7 +5,7 @@ import { useState } from "react";
 export default function Testimonials() {
   const testimonials = [
     {
-      quote: "THISPATH has completely transformed how our sales team networks at events. The instant contact sharing is a game-changer.",
+      quote: "THISCORP has completely transformed how our sales team networks at events. The instant contact sharing is a game-changer.",
       author: "Sarah Okonkwo",
       role: "Sales Director",
       company: "TechVentures Nigeria",

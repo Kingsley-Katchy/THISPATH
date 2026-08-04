@@ -79,7 +79,7 @@ export default function LinkCardPage() {
           Link a Card
         </h1>
         <p className="mt-1 text-sm text-gray-600 md:text-base dark:text-gray-400">
-          Type the 7-digit code on your THISPATH card to connect it to your page.
+          Type the 7-digit code on your THISCORP card to connect it to your page.
         </p>
       </div>
 

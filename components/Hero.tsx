@@ -15,56 +15,62 @@ export default function Hero() {
       {/* Interactive 3D scene. Sits above the gradient but below the copy. */}
       <HeroScene />
 
-      {/* Scrim. The scene carries its own lettering, which collided with the
-          headline and made both unreadable. This darkens the middle of the
-          canvas so the copy reads cleanly while the 3D still shows through at
-          the edges. pointer-events-none so it never blocks the scene. */}
+      {/* Scrim. Darkens only the top and bottom bands, where the copy sits, and
+          leaves the middle clear so the 3D card reads as the centrepiece. An
+          even wash over the whole canvas would have muted the object we are
+          trying to feature. pointer-events-none so it never blocks the scene. */}
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.7)_45%,rgba(0,0,0,0.25)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.65)_22%,rgba(0,0,0,0.15)_45%,rgba(0,0,0,0.15)_55%,rgba(0,0,0,0.7)_78%,rgba(0,0,0,0.95)_100%)]"
         aria-hidden="true"
       />
 
       {/* Content.
+          A full-height column split top and bottom, which leaves a clear band
+          through the middle for the 3D card to occupy — the copy frames the
+          object instead of sitting on top of it.
+
           pointer-events-none lets the cursor through to the Spline canvas, so
-          the scene stays draggable/hoverable in the gaps between the text. Each
+          the scene stays draggable/hoverable between the text. Each
           actually-interactive child re-enables pointer events for itself. */}
-      <div className="pointer-events-none relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32 text-center">
-        <div className="space-y-8">
-          {/* Tagline */}
-          <div className="inline-block px-4 py-2 bg-primary/10 border border-primary/30 rounded-full">
+      <div className="pointer-events-none relative z-10 flex min-h-screen w-full max-w-7xl mx-auto flex-col justify-between px-4 sm:px-6 lg:px-8 py-24 text-center">
+        {/* Top band */}
+        <div className="space-y-6">
+          <div className="inline-block px-4 py-2 bg-primary/10 border border-primary/30 rounded-full backdrop-blur-sm">
             <p className="text-primary text-sm md:text-base font-medium">
               Africa's Digital Infrastructure. Built on Trust.
             </p>
           </div>
 
-          {/* Main Heading */}
-          <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold leading-tight">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.05]">
             <span className="text-white">The Future of</span>
             <br />
             <span className="text-gradient glow">Digital Identity</span>
-            <br />
-            <span className="text-white">Starts Here</span>
           </h1>
+        </div>
 
-          {/* Description */}
-          <p className="text-white/70 text-lg md:text-xl max-w-3xl mx-auto leading-relaxed">
-            THISCORP is a next-generation digital ecosystem enabling seamless
-            identity, payments, logistics, and connectivity across Africa. Our
-            flagship solution, THISPATH, delivers secure, NFC-powered digital
-            identity and networking solutions.
+        {/* Reserved window for the card. justify-between alone collapses on
+            shorter viewports — the two text bands meet in the middle and cover
+            the object. This keeps a gap open no matter the height. */}
+        <div className="min-h-[24vh] flex-1" aria-hidden="true" />
+
+        {/* Bottom band. Trimmed to a single line so it reads at a glance and
+            doesn't crowd the card above it. */}
+        <div className="space-y-7">
+          <p className="mx-auto max-w-xl text-base text-white/75 md:text-lg [text-shadow:0_2px_12px_rgba(0,0,0,0.9)]">
+            One tap shares your identity, payments and contacts — powered by
+            THISCORP's NFC ecosystem.
           </p>
 
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <a
               href="/signup"
-              className="pointer-events-auto px-8 py-4 bg-primary text-black font-bold rounded-lg hover:bg-primary/90 transition-all duration-200 border-glow text-lg shadow-lg shadow-primary/50"
+              className="pointer-events-auto px-8 py-4 bg-primary text-black font-bold rounded-lg hover:bg-primary/90 transition-all duration-200 border-glow text-lg shadow-lg shadow-primary/30"
             >
               Get Started
             </a>
             <a
               href="#services"
-              className="pointer-events-auto px-8 py-4 bg-transparent text-primary font-bold rounded-lg border-2 border-primary hover:bg-primary/10 transition-all duration-200 text-lg"
+              className="pointer-events-auto px-8 py-4 bg-white/5 text-primary font-bold rounded-lg border-2 border-primary/60 backdrop-blur-sm hover:bg-primary/10 transition-all duration-200 text-lg"
             >
               Explore Solutions
             </a>
@@ -72,9 +78,7 @@ export default function Hero() {
 
           {/* Hint that the scene responds to the cursor — otherwise most
               visitors never discover it's interactive. */}
-          <p className="pt-8 text-sm text-white/40">
-            Move your cursor to explore ✨
-          </p>
+          <p className="text-sm text-white/40">Move your cursor to explore ✨</p>
         </div>
       </div>
 
