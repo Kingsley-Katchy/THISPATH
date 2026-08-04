@@ -1,5 +1,7 @@
 "use client";
 
+import HeroScene from "@/components/HeroScene";
+
 export default function Hero() {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black">
@@ -10,8 +12,23 @@ export default function Hero() {
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
       </div>
 
-      {/* Content */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32 text-center">
+      {/* Interactive 3D scene. Sits above the gradient but below the copy. */}
+      <HeroScene />
+
+      {/* Scrim. The scene carries its own lettering, which collided with the
+          headline and made both unreadable. This darkens the middle of the
+          canvas so the copy reads cleanly while the 3D still shows through at
+          the edges. pointer-events-none so it never blocks the scene. */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.7)_45%,rgba(0,0,0,0.25)_100%)]"
+        aria-hidden="true"
+      />
+
+      {/* Content.
+          pointer-events-none lets the cursor through to the Spline canvas, so
+          the scene stays draggable/hoverable in the gaps between the text. Each
+          actually-interactive child re-enables pointer events for itself. */}
+      <div className="pointer-events-none relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32 text-center">
         <div className="space-y-8">
           {/* Tagline */}
           <div className="inline-block px-4 py-2 bg-primary/10 border border-primary/30 rounded-full">
@@ -41,37 +58,23 @@ export default function Hero() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
             <a
               href="/signup"
-              className="px-8 py-4 bg-primary text-black font-bold rounded-lg hover:bg-primary/90 transition-all duration-200 border-glow text-lg shadow-lg shadow-primary/50"
+              className="pointer-events-auto px-8 py-4 bg-primary text-black font-bold rounded-lg hover:bg-primary/90 transition-all duration-200 border-glow text-lg shadow-lg shadow-primary/50"
             >
               Get Started
             </a>
             <a
               href="#services"
-              className="px-8 py-4 bg-transparent text-primary font-bold rounded-lg border-2 border-primary hover:bg-primary/10 transition-all duration-200 text-lg"
+              className="pointer-events-auto px-8 py-4 bg-transparent text-primary font-bold rounded-lg border-2 border-primary hover:bg-primary/10 transition-all duration-200 text-lg"
             >
               Explore Solutions
             </a>
           </div>
 
-          {/* Visual Element Placeholder */}
-          <div className="pt-12 md:pt-16">
-            <div className="relative max-w-4xl mx-auto">
-              {/* NFC Card Visual Placeholder */}
-              <div className="relative aspect-video rounded-2xl bg-gradient-to-br from-black via-gray-900 to-black border-2 border-primary/30 overflow-hidden shadow-2xl shadow-primary/20">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center space-y-4">
-                    <div className="w-48 h-32 mx-auto bg-gradient-to-br from-white via-gray-100 to-white rounded-xl shadow-2xl relative border-2 border-primary/50">
-                      <div className="absolute top-4 left-4 w-12 h-12 bg-primary/20 rounded-full"></div>
-                      <div className="absolute bottom-4 right-4">
-                        <span className="text-xs font-bold text-primary">THISPATH</span>
-                      </div>
-                    </div>
-                    <p className="text-white/50 text-sm">Tap. Connect. Verified.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Hint that the scene responds to the cursor — otherwise most
+              visitors never discover it's interactive. */}
+          <p className="pt-8 text-sm text-white/40">
+            Move your cursor to explore ✨
+          </p>
         </div>
       </div>
 
