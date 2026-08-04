@@ -15,12 +15,28 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    // Chrome and password managers fill these inputs by writing straight to the
+    // DOM, which does not fire React's onChange — so the state above can still
+    // be empty while the fields visibly show the right values. Submitting that
+    // state sends an empty email and Supabase answers "Invalid login
+    // credentials", which reads as a wrong password. Take the DOM as the source
+    // of truth and fall back to state only if the field is somehow absent.
+    const fields = new FormData(e.currentTarget);
+    const submittedEmail = (fields.get("email") as string | null)?.trim() || email.trim();
+    const submittedPassword = (fields.get("password") as string | null) || password;
+
+    if (!submittedEmail || !submittedPassword) {
+      toasts.error("Please enter both your email and password.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      await signIn(email, password);
+      await signIn(submittedEmail, submittedPassword);
       toasts.success("Login successful! Redirecting to dashboard...");
       setTimeout(() => router.push("/dashboard"), 1500);
     } catch (error: any) {
@@ -42,6 +58,8 @@ export default function LoginPage() {
               <label className="block text-white font-semibold mb-2">Email</label>
               <input
                 type="email"
+                name="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="your@email.com"
@@ -54,6 +72,8 @@ export default function LoginPage() {
               <label className="block text-white font-semibold mb-2">Password</label>
               <input
                 type="password"
+                name="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"

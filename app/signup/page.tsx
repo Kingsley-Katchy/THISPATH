@@ -27,31 +27,42 @@ export default function SignupPage() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
 
+    // Browsers and password managers autofill by writing to the DOM without
+    // firing onChange, so formData above can lag behind what the user sees.
+    // Read the form itself and let anything it supplies win.
+    const submitted = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const values = { ...formData };
+    for (const key of Object.keys(values) as (keyof typeof values)[]) {
+      if (typeof submitted[key] === "string" && submitted[key] !== "") {
+        values[key] = submitted[key];
+      }
+    }
+
     try {
       // Validation
-      if (formData.password !== formData.confirmPassword) {
+      if (values.password !== values.confirmPassword) {
         throw new Error("Passwords do not match");
       }
 
-      if (formData.password.length < 6) {
+      if (values.password.length < 6) {
         throw new Error("Password must be at least 6 characters");
       }
 
-      if (!formData.businessName || !formData.phone || !formData.industry || !formData.address) {
+      if (!values.businessName || !values.phone || !values.industry || !values.address) {
         throw new Error("Please fill in all fields");
       }
 
       const { needsEmailConfirmation } = await signUp(
-        formData.email,
-        formData.password,
-        formData.businessName,
-        formData.phone,
-        formData.industry,
-        formData.address
+        values.email,
+        values.password,
+        values.businessName,
+        values.phone,
+        values.industry,
+        values.address
       );
 
       // Email confirmation is currently off, so signUp returns a live session
